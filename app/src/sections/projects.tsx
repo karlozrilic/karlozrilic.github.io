@@ -107,6 +107,8 @@ export default function Projects() {
                                 </AspectRatio>
                             }
                             href={project.link}
+                            googlePlayLink={project.google_play_link}
+                            appStoreLink={project.app_store_link}
                             className='project-item h-full'
                             tags={project.tags}
                         />

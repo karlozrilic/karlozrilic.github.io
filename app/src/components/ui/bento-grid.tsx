@@ -1,5 +1,7 @@
 import { ComponentPropsWithoutRef, ReactNode } from 'react'
 
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faAppStoreIos, faGooglePlay } from '@fortawesome/free-brands-svg-icons'
 import { cn } from '@/lib/utils'
 import { Badge } from './badge'
 
@@ -19,6 +21,8 @@ interface BentoCardProps extends ComponentPropsWithoutRef<'div'> {
     background: ReactNode
     description: string
     href: string
+    googlePlayLink?: string
+    appStoreLink?: string
 	tags: string[]
 }
 
@@ -42,9 +46,17 @@ const BentoCard = ({
     background,
     description,
     href,
+    googlePlayLink,
+    appStoreLink,
 	tags,
     ...props
-}: BentoCardProps) => (
+}: BentoCardProps) => {
+	const stores = [
+		{ label: 'Google Play', icon: faGooglePlay, link: googlePlayLink },
+		{ label: 'App Store', icon: faAppStoreIos, link: appStoreLink },
+	].filter(store => store.link);
+
+	return (
 	<div
 		key={name}
 		className={cn(
@@ -62,6 +74,7 @@ const BentoCard = ({
 			href={href}
 			target={isExternalLink(href) ? '_blank' : '_self'}
 			key={name}
+			className='relative grow overflow-hidden'
 		>
 			<div>{background}</div>
 			{/* solid bg so it slides over the logo panel instead of onto it */}
@@ -108,7 +121,27 @@ const BentoCard = ({
 
 			<div className='pointer-events-none absolute inset-0 z-20 transform-gpu transition-all duration-300 group-hover:bg-black/[.03] group-hover:dark:bg-neutral-800/10' />
 		</a>
+
+		{/* outside the card link, links can't be nested */}
+		{stores.length > 0 &&
+			<div className='relative z-10 flex flex-wrap gap-2 border-t bg-background p-3 md:px-4'>
+				{stores.map(({ label, icon, link }) =>
+					<a
+						key={label}
+						href={link}
+						target='_blank'
+						rel='noopener'
+						aria-label={`${name} on ${label}`}
+						className='inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-accent'
+					>
+						<FontAwesomeIcon icon={icon} className='size-4' />
+						{label}
+					</a>
+				)}
+			</div>
+		}
 	</div>
-)
+	);
+}
 
 export { BentoCard, BentoGrid }
