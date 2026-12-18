@@ -4,5 +4,5 @@ export type Technologies = {
     image: string,
     row: number,
     order: number,
-    updated: string;
+    updated?: string;
 }

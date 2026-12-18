@@ -1,3 +1,4 @@
+import { isImageUrl, technologyImageSrc } from '@/helpers/images';
 import { cn } from '@/lib/utils';
 import { ReactSVG } from 'react-svg';
 
@@ -15,16 +16,21 @@ export default function Technology({image, name}: {image: string, name: string})
             }
         >
             <div className='flex flex-row items-center gap-2'>
-                <ReactSVG
-                    style={{ width: 32, height: 32, display: 'inline-block' }}
-                    src={'images/icons/' + image}
-                    // decorative, the technology name is right next to it
-                    beforeInjection={(svg) => {
-                        svg.removeAttribute('role');
-                        svg.setAttribute('aria-hidden', 'true');
-                    }}
-                    className='fill-foreground'
-                />
+                {/* icons from the folder are inlined so they follow the theme color, uploads are plain images */}
+                {isImageUrl(image) ?
+                    <img src={image} alt='' className='size-8 object-contain' />
+                :
+                    <ReactSVG
+                        style={{ width: 32, height: 32, display: 'inline-block' }}
+                        src={technologyImageSrc(image)}
+                        // decorative, the technology name is right next to it
+                        beforeInjection={(svg) => {
+                            svg.removeAttribute('role');
+                            svg.setAttribute('aria-hidden', 'true');
+                        }}
+                        className='fill-foreground'
+                    />
+                }
                 <div className='flex flex-col'>
                     <figcaption className='text-sm font-medium dark:text-white'>
                         {name}

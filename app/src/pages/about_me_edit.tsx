@@ -8,14 +8,13 @@ import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { AppDispatch, RootState } from '@/app/src/store/store';
 import LoadingScreen from '@/app/src/sections/loading';
-import moment from 'moment';
-import { AboutMe } from '@/app/src/types/about_me/about_me';
-import { AboutMeHistory } from '@/app/src/types/about_me/about_me_history';
 
 export default function AboutMeEdit({ adminOnly }: { adminOnly?: boolean }) {
-    const [loading, setLoading] = useState<boolean>(true);
+    const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
     const { user, loading: authLoading } = useAuth();
     const router = useRouter();
+    const dispatch = useDispatch<AppDispatch>();
+    const aboutMe = useSelector((state: RootState) => state.aboutMe.data);
 
     useEffect(() => {
         if (authLoading) return;
@@ -25,38 +24,26 @@ export default function AboutMeEdit({ adminOnly }: { adminOnly?: boolean }) {
             return;
         }
 
-        setLoading(false);
-    }, [user, authLoading, adminOnly, router]);
+        // the store starts with content from the last publish, editing that would overwrite newer changes
+        dispatch(fetchAboutMe()).unwrap().then(() => setStatus('ready'), () => setStatus('failed'));
+    }, [user, authLoading, adminOnly, router, dispatch]);
 
-    const dispatch = useDispatch<AppDispatch>();
-    const aboutMe = useSelector((state: RootState) => state.aboutMe);
-
-    async function fetchData(): Promise<AboutMe> {
-        const response = await dispatch(fetchAboutMe());
-        return response.payload as AboutMe;
+    if (status === 'loading') return <LoadingScreen />;
+    if (status === 'failed') {
+        return <main className='p-10 text-center text-muted-foreground'>Couldn't load the text, try refreshing.</main>;
     }
 
-    async function fetchHistoryData(): Promise<AboutMeHistory[]> {
-        const response = await dispatch(fetchAboutMeHistory());
-        return response.payload as AboutMeHistory[];
-    }
-
-    if (loading) return (<LoadingScreen />);
-    
-    return <>
-        <main className='flex justify-center p-2'>
-            { !aboutMe.loaded ? <LoadingScreen /> : 
-                <div className='relative max-w-5xl w-full flex flex-col items-center gap-4'>
-                    <EditorWrapper
-                        firebaseCollection={'about_me'}
-                        id={'main'}
-                        initialContent={aboutMe.data?.jsonBlocks || null}
-                        updatedAt={moment(aboutMe.data?.updated)}
-                        fetchFunction={fetchData}
-                        fetchHistoryFunction={fetchHistoryData}
-                    />
-                </div>
-            }
+    return (
+        <main className='mx-auto max-w-3xl px-6 py-6'>
+            <EditorWrapper
+                title='About me'
+                firebaseCollection='about_me'
+                id='main'
+                initialContent={aboutMe?.jsonBlocks || null}
+                updatedAt={aboutMe?.updated}
+                fetchHistoryFunction={() => dispatch(fetchAboutMeHistory()).unwrap()}
+                onSaved={() => dispatch(fetchAboutMe())}
+            />
         </main>
-    </>
+    );
 }

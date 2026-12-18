@@ -1,10 +1,14 @@
 import AboutMe from '@/app/src/sections/about_me';
 import Experience from '@/app/src/sections/experience';
+import Projects from '@/app/src/sections/projects';
+import Technologies from '@/app/src/sections/technologies';
 
 export function generateStaticParams() {
     return [
         { product: 'portfolio', section: 'about-me' },
         { product: 'portfolio', section: 'experience' },
+        { product: 'portfolio', section: 'technologies' },
+        { product: 'portfolio', section: 'projects' },
         { product: 'banana', section: '' },
         { product: 'imposter', section: '' },
     ];
@@ -27,6 +31,12 @@ export default async function View({
                     break;
                 case 'experience': 
                     page = <Experience />;
+                    break;
+                case 'technologies': 
+                    page = <Technologies />;
+                    break;
+                case 'projects': 
+                    page = <Projects />;
                     break;
                 default:
                     break;

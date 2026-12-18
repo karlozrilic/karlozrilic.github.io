@@ -35,8 +35,18 @@ import { useRouter } from 'next/navigation';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/app/src/store/store';
 import { capitalizeFirstLetter } from '@/helpers/string';
+import { confirmLeave } from '@/hooks/useUnsavedWarning';
 import PublishSites from '@/app/src/layout_components/publish_sites';
  
+const sections = [
+    { label: 'CV', preview: '/admin/cv', edit: '/admin/cv' },
+    ...[['About me', 'about-me'], ['Experience', 'experience'], ['Technologies', 'technologies'], ['Projects', 'projects']].map(([label, path]) => ({
+        label,
+        preview: `/admin/portfolio/${path}`,
+        edit: `/admin/portfolio/${path}/edit`,
+    })),
+];
+
 export function AppSidebar() {
     const router = useRouter();
     const { toggleSidebar } = useSidebar()
@@ -51,6 +61,12 @@ export function AppSidebar() {
             setAcronym(user.displayName.split(/\s/).reduce((response, word) => response += word.slice(0,1), ''));
         }
     }, [user, loading]);
+
+    function goTo(path: string) {
+        if (!confirmLeave()) return;
+        router.push(path);
+        toggleSidebar();
+    }
 
     async function adminLogout() {
         const { logout } = await import('@/helpers/firebase');
@@ -69,10 +85,7 @@ export function AppSidebar() {
                     <SidebarMenuItem>
                         <SidebarMenuButton
                             className='h-auto'
-                            onClick={() => {
-                                router.push('/');
-                                toggleSidebar();
-                            }}
+                            onClick={() => goTo('/')}
                         >
                             <Avatar>
                                 <AvatarImage src='/favicon/favicon-512x512.png' />
@@ -115,111 +128,37 @@ export function AppSidebar() {
                                         data-[state=open]:animate-collapsible-down
                                     '
                                 >
-                                    <SidebarMenuSub>
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <SidebarMenuSubItem>
-                                                    <SidebarMenuSubButton asChild className='cursor-pointer'>
-                                                        <span>CV</span>
-                                                    </SidebarMenuSubButton>
-                                                </SidebarMenuSubItem>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent side={isMobile ? 'bottom' : 'right'}>
-                                                <DropdownMenuGroup>
-                                                    <DropdownMenuItem
-                                                        className='cursor-pointer'
-                                                        onClick={() => {
-                                                            router.push('/admin/cv');
-                                                            toggleSidebar();
-                                                        }}
-                                                    >
-                                                        <Eye />
-                                                        Preview
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuItem
-                                                        className='cursor-pointer'
-                                                        onClick={() => {
-                                                            router.push('/admin/cv');
-                                                            toggleSidebar();
-                                                        }}
-                                                    >
-                                                        <Pencil />
-                                                        Edit
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuGroup>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </SidebarMenuSub>
-                                    <SidebarMenuSub>
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <SidebarMenuSubItem>
-                                                    <SidebarMenuSubButton asChild className='cursor-pointer'>
-                                                        <span>About me</span>
-                                                    </SidebarMenuSubButton>
-                                                </SidebarMenuSubItem>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent side={isMobile ? 'bottom' : 'right'}>
-                                                <DropdownMenuGroup>
-                                                    <DropdownMenuItem
-                                                        className='cursor-pointer'
-                                                        onClick={() => {
-                                                            router.push('/admin/portfolio/about-me');
-                                                            toggleSidebar();
-                                                        }}
-                                                    >
-                                                        <Eye />
-                                                        Preview
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuItem
-                                                        className='cursor-pointer'
-                                                        onClick={() => {
-                                                            router.push('/admin/portfolio/about-me/edit');
-                                                            toggleSidebar();
-                                                        }}
-                                                    >
-                                                        <Pencil />
-                                                        Edit
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuGroup>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </SidebarMenuSub>
-                                    <SidebarMenuSub>
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <SidebarMenuSubItem>
-                                                    <SidebarMenuSubButton asChild className='cursor-pointer'>
-                                                        <span>Experience</span>
-                                                    </SidebarMenuSubButton>
-                                                </SidebarMenuSubItem>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent side={isMobile ? 'bottom' : 'right'}>
-                                                <DropdownMenuGroup>
-                                                    <DropdownMenuItem
-                                                        className='cursor-pointer'
-                                                        onClick={() => {
-                                                            router.push('/admin/portfolio/experience');
-                                                            toggleSidebar();
-                                                        }}
-                                                    >
-                                                        <Eye />
-                                                        Preview
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuItem
-                                                        className='cursor-pointer'
-                                                        onClick={() => {
-                                                            router.push('/admin/portfolio/experience/edit');
-                                                            toggleSidebar();
-                                                        }}
-                                                    >
-                                                        <Pencil />
-                                                        Edit
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuGroup>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </SidebarMenuSub>
+                                    {sections.map(({ label, preview, edit }) =>
+                                        <SidebarMenuSub key={label}>
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <SidebarMenuSubItem>
+                                                        <SidebarMenuSubButton asChild className='cursor-pointer'>
+                                                            <span>{label}</span>
+                                                        </SidebarMenuSubButton>
+                                                    </SidebarMenuSubItem>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent side={isMobile ? 'bottom' : 'right'}>
+                                                    <DropdownMenuGroup>
+                                                        <DropdownMenuItem
+                                                            className='cursor-pointer'
+                                                            onClick={() => goTo(preview)}
+                                                        >
+                                                            <Eye />
+                                                            Preview
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem
+                                                            className='cursor-pointer'
+                                                            onClick={() => goTo(edit)}
+                                                        >
+                                                            <Pencil />
+                                                            Edit
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuGroup>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </SidebarMenuSub>
+                                    )}
                                 </CollapsibleContent>
                             </Collapsible>
                         </SidebarMenu>

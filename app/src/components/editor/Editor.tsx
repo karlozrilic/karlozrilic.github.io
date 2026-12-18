@@ -1,5 +1,6 @@
 'use client';
 
+import { useSyncExternalStore } from 'react';
 import { BlockNoteEditor } from '@blocknote/core';
 import { PartialBlock } from '@blocknote/core/blocks';
 import '@blocknote/core/fonts/inter.css';
@@ -43,6 +44,13 @@ const CustomFormattingToolbar = () => (
   </FormattingToolbar>
 );
 
+// the theme toggle only switches a class on <html>, without this the editor follows the system theme
+function subscribeToTheme(onChange: () => void) {
+    const observer = new MutationObserver(onChange);
+    observer.observe(document.documentElement, { attributeFilter: ['class'] });
+    return () => observer.disconnect();
+}
+
 interface EditorProps {
     editor: BlockNoteEditor | null,
     onChange?: (jsonBlocks: PartialBlock[]) => void,
@@ -50,6 +58,8 @@ interface EditorProps {
 }
 
 export default function Editor({ editor, onChange, editable }: Readonly<EditorProps>) {
+    const isDark = useSyncExternalStore(subscribeToTheme, () => document.documentElement.classList.contains('dark'), () => false);
+
     if (!editor) {
         return 'Loading content...';
     }
@@ -58,6 +68,7 @@ export default function Editor({ editor, onChange, editable }: Readonly<EditorPr
         <BlockNoteView
             className='w-full'
             editor={editor}
+            theme={isDark ? 'dark' : 'light'}
             formattingToolbar={false}
             onChange={(editr) => {
                 onChange?.(editr.document);

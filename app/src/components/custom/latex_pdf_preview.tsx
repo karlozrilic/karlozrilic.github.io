@@ -1,82 +1,63 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { useLatexPreview } from '@/hooks/useLatexPreview';
+import { useEffect, useRef } from 'react';
+import type { PreviewStatus } from '@/hooks/useLatexPreview';
 
-export default function LatexPdfPreview({ source }: { source: string }) {
-    const { url, log, status } = useLatexPreview(source);
-    const [previewState, setPreviewState] = useState({
-        statusMessage: 'Compiling...',
-        class: 'text-neutral-500'
-    });
-    const [showLog, setShowLog] = useState(false);
+type LatexPdfPreviewProps = {
+    url: string | null;
+    log: string;
+    status: PreviewStatus;
+    showLog: boolean;
+};
+
+// the LaTeX service reports errors as "error: main.tex:12: Undefined control sequence"
+const ERROR_LINE = /^error: main\.tex:(\d+): (.*)$/m;
+
+export default function LatexPdfPreview({ url, log, status, showLog }: LatexPdfPreviewProps) {
+    const logRef = useRef<HTMLPreElement>(null);
+    const errorRef = useRef<HTMLElement>(null);
+    const error = status === 'error' ? log.match(ERROR_LINE) : null;
 
     useEffect(() => {
-        switch (status) {
-            case 'ok':
-                setPreviewState({
-                    statusMessage: 'Up to date',
-                    class: 'text-green-600'
-                });
-                break;
-            
-            case 'error':
-                setPreviewState({
-                    statusMessage: 'Compilation failed',
-                    class: 'text-red-600'
-                });
-                break;
-
-            case 'compiling':
-                setPreviewState({
-                    statusMessage: 'Compiling...',
-                    class: 'text-neutral-500'
-                });
-                break;
-        
-            default:
-                setPreviewState({
-                    statusMessage: 'Idle',
-                    class: 'text-neutral-500'
-                });
-                break;
+        if (showLog && logRef.current && errorRef.current) {
+            logRef.current.scrollTop = errorRef.current.offsetTop;
         }
-    }, [status])
+    }, [showLog, log]);
 
     return (
-        <div className='relative flex h-full flex-col bg-neutral-100'>
-            <div className='flex items-center gap-2 border-b bg-white px-3 py-1.5 text-xs'>
-                <span
-                    className={previewState.class}
-                >
-                    {previewState.statusMessage}
-                </span>
-                <button
-                    onClick={() => setShowLog((v) => !v)}
-                    className='ml-auto rounded border px-2 py-0.5 text-neutral-500 hover:bg-neutral-50'
-                >
-                    {showLog ? 'Hide log' : 'Log'}
-                </button>
+        <div className='flex h-full flex-col bg-muted'>
+            <div className='relative min-h-0 flex-1'>
+                {url ?
+                    <iframe src={url} title='PDF preview' className='h-full w-full border-0' />
+                :
+                    <div className='flex h-full items-center justify-center text-sm text-muted-foreground'>
+                        {status === 'compiling' ? 'Building PDF...' : 'No PDF yet'}
+                    </div>
+                }
+                {status !== 'ok' && url &&
+                    <div className='pointer-events-none absolute inset-0 bg-background/50' />
+                }
             </div>
 
-        <div className='relative flex-1'>
-            {url ? (
-                <iframe src={url} title='PDF preview' className='h-full w-full border-0' />
-            ) : (
-                <div className='flex h-full items-center justify-center text-sm text-neutral-500'>
-                    {status === 'compiling' ? 'Building PDF...' : 'No output yet'}
-                </div>
-            )}
-
-            {status === 'compiling' && url && (
-                <div className='pointer-events-none absolute inset-0 bg-white/40' />
-            )}
-        </div>
-
-        {showLog && (
-            <pre className='max-h-64 overflow-auto border-t bg-neutral-900 p-3 text-[11px] leading-relaxed text-neutral-200'>
-                {log || '(empty)'}
-            </pre>
-        )}
+            {showLog &&
+                <section className='flex max-h-1/2 flex-col border-t bg-background' aria-label='Build log'>
+                    {status === 'error' &&
+                        <p className='border-b px-3 py-2 text-sm font-medium text-destructive' role='alert'>
+                            {error ? `Line ${error[1]}: ${error[2]}` : 'Something broke, check the log below'}
+                        </p>
+                    }
+                    <pre ref={logRef} className='relative overflow-auto p-3 font-mono text-xs leading-relaxed text-muted-foreground'>
+                        {error ?
+                            <>
+                                {log.slice(0, error.index)}
+                                <mark ref={errorRef} className='bg-destructive/15 text-destructive'>{error[0]}</mark>
+                                {log.slice(error.index! + error[0].length)}
+                            </>
+                        :
+                            log || '(empty)'
+                        }
+                    </pre>
+                </section>
+            }
         </div>
     );
 }

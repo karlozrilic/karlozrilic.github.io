@@ -7,6 +7,7 @@ import { AppDispatch, RootState } from '@/app/src/store/store';
 import { fetchAboutMe } from '@/app/src/store/slices/aboutMeSlice';
 import { fetchTechnologies } from '@/app/src/store/slices/technologiesSlice';
 import { fetchProjects } from '@/app/src/store/slices/projectsSlice';
+import { fetchTags } from '@/app/src/store/slices/tagsSlice';
 import { fetchExperiences } from '@/app/src/store/slices/experienceSlice';
 import { fetchVercelProjects } from '@/app/src/store/slices/vercelProjectsSlice';
 import { fetchCountries } from '@/app/src/store/slices/countriesSlice';
@@ -51,7 +52,9 @@ export default function GlobalDataLoader() {
         dispatch(fetchCV());
         dispatch(fetchAboutMe());
         dispatch(fetchTechnologies());
-        dispatch(fetchProjects());
+        // hidden ones too, or this could finish last and drop them from the edit page
+        dispatch(fetchProjects({ all: true }));
+        dispatch(fetchTags());
         dispatch(fetchExperiences());
     }, [dispatch, isAdmin]);
 

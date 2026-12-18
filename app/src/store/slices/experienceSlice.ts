@@ -163,7 +163,16 @@ export const fetchExperiencesHistory = createAsyncThunk<
 const experiencesSlice = createSlice({
     name: 'experiences',
     initialState,
-    reducers: {},
+    reducers: {
+        // updates one entry without a refetch, which would cover the editor with the loading screen
+        experienceSaved(state, action: PayloadAction<Experience>) {
+            state.data = [...state.data.filter(experience => experience.id !== action.payload.id), action.payload]
+                .sort((a, b) => b.start_date.localeCompare(a.start_date));
+        },
+        experienceDeleted(state, action: PayloadAction<string>) {
+            state.data = state.data.filter(experience => experience.id !== action.payload);
+        },
+    },
     extraReducers: (builder) => {
         builder
         .addCase(fetchExperiences.pending, (state) => {
@@ -210,5 +219,6 @@ const experienceHistorySlice = createSlice({
     },
 });
 
+export const { experienceSaved, experienceDeleted } = experiencesSlice.actions;
 export const experiencesReducer = experiencesSlice.reducer;
 export const experiencesHistoryReducer = experienceHistorySlice.reducer;

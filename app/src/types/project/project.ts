@@ -7,6 +7,7 @@ export type Project = {
     google_play_link?: string;
     app_store_link?: string;
     tags: string[];
+    order_no: number;
     show: boolean;
     updated: string;
 }

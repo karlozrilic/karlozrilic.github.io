@@ -3,6 +3,7 @@ import { fetchCV } from '@/app/src/store/slices/CVSlice';
 import { fetchAboutMe } from '@/app/src/store/slices/aboutMeSlice';
 import { fetchTechnologies } from '@/app/src/store/slices/technologiesSlice';
 import { fetchProjects } from '@/app/src/store/slices/projectsSlice';
+import { fetchTags } from '@/app/src/store/slices/tagsSlice';
 import { fetchExperiences } from '@/app/src/store/slices/experienceSlice';
 import { fetchVercelProjects } from '@/app/src/store/slices/vercelProjectsSlice';
 
@@ -15,6 +16,7 @@ export async function getBuildState() {
         store.dispatch(fetchAboutMe()),
         store.dispatch(fetchTechnologies()),
         store.dispatch(fetchProjects()),
+        store.dispatch(fetchTags()),
         store.dispatch(fetchExperiences()),
     ]);
 

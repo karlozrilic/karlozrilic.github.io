@@ -1,0 +1,133 @@
+'use client'
+import { useRef, useState } from 'react';
+import { Controller, type FieldValues } from 'react-hook-form';
+import { ChevronsUpDown, Upload } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/app/src/components/ui/button';
+import { Field, FieldError, FieldLabel } from '@/app/src/components/ui/field';
+import { Popover, PopoverContent, PopoverTrigger } from '@/app/src/components/ui/popover';
+import { Spinner } from '@/app/src/components/ui/spinner';
+import type { FormFieldProps } from '@/app/src/components/custom/form_fields';
+import { fallbackToPng, isImageUrl } from '@/helpers/images';
+import { canUpload, uploadImage, type ImageFolder } from '@/lib/upload_image';
+import { cn } from '@/lib/utils';
+
+const imageName = (image: string) => isImageUrl(image) ? image.split('/').pop()! : image;
+
+// same background in both themes: the technology icons are white, the project logos are made for a light one
+export function Thumbnail({ src, folder, className }: { src: string, folder: ImageFolder, className?: string }) {
+    return (
+        <span className={cn(
+            'flex shrink-0 items-center justify-center rounded p-1',
+            folder === 'icons' ? 'bg-neutral-800' : 'bg-neutral-100 dark:bg-neutral-200',
+            className
+        )}>
+            <img key={src} src={src} alt='' loading='lazy' onError={fallbackToPng} className='size-full object-contain' />
+        </span>
+    );
+}
+
+export default function ImageField<V extends FieldValues>({ control, name, id, label, images, toSrc, folder }: FormFieldProps<V> & {
+    images: string[];
+    toSrc: (image: string) => string;
+    folder: ImageFolder;
+}) {
+    const [open, setOpen] = useState(false);
+    const [uploading, setUploading] = useState(false);
+    const fileRef = useRef<HTMLInputElement>(null);
+
+    async function upload(file: File, onChange: (image: string) => void) {
+        setUploading(true);
+        try {
+            onChange(await uploadImage(file, folder));
+            setOpen(false);
+        } catch (error) {
+            console.error(error);
+            toast.error(`Couldn't upload: ${error instanceof Error ? error.message : error}`);
+        } finally {
+            setUploading(false);
+        }
+    }
+
+    return (
+        <Controller
+            name={name}
+            control={control}
+            render={({ field, fieldState }) => {
+                const value: string = field.value;
+                return (
+                    <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+                        <Popover open={open} onOpenChange={setOpen}>
+                            <PopoverTrigger asChild>
+                                <Button
+                                    ref={field.ref}
+                                    id={id}
+                                    type='button'
+                                    variant='outline'
+                                    className='justify-start px-2 font-normal'
+                                    aria-invalid={fieldState.invalid}
+                                >
+                                    {value && <Thumbnail folder={folder} src={toSrc(value)} className='h-6 w-9' />}
+                                    <span className='truncate'>{value ? imageName(value) : 'Pick an image'}</span>
+                                    <ChevronsUpDown className='ml-auto text-muted-foreground' />
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className='w-80 p-2' align='start'>
+                                <div className='grid max-h-72 grid-cols-3 gap-1 overflow-y-auto'>
+                                    {/* an uploaded image isn't in the folder, so it's added to the list */}
+                                    {(value && !images.includes(value) ? [value, ...images] : images).map(image =>
+                                        <button
+                                            key={image}
+                                            type='button'
+                                            aria-pressed={image === value}
+                                            onClick={() => {
+                                                field.onChange(image);
+                                                setOpen(false);
+                                            }}
+                                            className={cn(
+                                                'flex min-w-0 flex-col gap-1 rounded-md border border-transparent p-1.5 text-xs transition-colors hover:bg-muted',
+                                                image === value && 'border-brand'
+                                            )}
+                                        >
+                                            <Thumbnail folder={folder} src={toSrc(image)} className='h-12 w-full' />
+                                            <span className='w-full truncate'>{imageName(image)}</span>
+                                        </button>
+                                    )}
+                                </div>
+                                {canUpload &&
+                                    <>
+                                        <input
+                                            ref={fileRef}
+                                            type='file'
+                                            accept='image/*'
+                                            hidden
+                                            onChange={(event) => {
+                                                const file = event.target.files?.[0];
+                                                // so picking the same file again after an error still counts as a change
+                                                event.target.value = '';
+                                                if (file) upload(file, field.onChange);
+                                            }}
+                                        />
+                                        <Button
+                                            type='button'
+                                            variant='outline'
+                                            size='sm'
+                                            className='mt-2 w-full'
+                                            disabled={uploading}
+                                            onClick={() => fileRef.current?.click()}
+                                        >
+                                            {uploading ? <Spinner /> : <Upload />}
+                                            Upload
+                                        </Button>
+                                    </>
+                                }
+                            </PopoverContent>
+                        </Popover>
+                        {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                    </Field>
+                );
+            }}
+        />
+    );
+}

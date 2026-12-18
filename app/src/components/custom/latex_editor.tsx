@@ -7,7 +7,7 @@ import { tags } from '@lezer/highlight';
 import { stex } from '@codemirror/legacy-modes/mode/stex';
 
 type LatexEditorProps = {
-    value: string;
+    doc: { text: string };
     onChange: (value: string) => void;
 }
 
@@ -67,7 +67,7 @@ export const shadcnHighlight = HighlightStyle.define([
     { tag: tags.invalid, color: 'var(--destructive)' },
 ]);
 
-export default function LatexEditor({ value, onChange }: LatexEditorProps) {
+export default function LatexEditor({ doc, onChange }: LatexEditorProps) {
     const host = useRef<HTMLDivElement>(null);
     const viewRef = useRef<EditorView | null>(null);
 
@@ -76,7 +76,7 @@ export default function LatexEditor({ value, onChange }: LatexEditorProps) {
 
         const view = new EditorView({
             state: EditorState.create({
-                doc: value,
+                doc: doc.text,
                 extensions: [
                     basicSetup,
                     StreamLanguage.define(stex),
@@ -104,16 +104,16 @@ export default function LatexEditor({ value, onChange }: LatexEditorProps) {
 
         const currentValue = view.state.doc.toString();
 
-        if (value !== currentValue) {
+        if (doc.text !== currentValue) {
             view.dispatch({
                 changes: {
                     from: 0,
                     to: currentValue.length,
-                    insert: value,
+                    insert: doc.text,
                 },
             });
         }
-    }, [value]);
+    }, [doc]);
 
     return <div ref={host} className='h-full overflow-auto' />;
 }

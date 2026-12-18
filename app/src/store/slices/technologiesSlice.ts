@@ -43,6 +43,8 @@ export const fetchTechnologies = createAsyncThunk<
 
             return {
                 ...data,
+                // only there once it was saved in the editor, and a Timestamp can't go into the page
+                updated: doc.data().updated?.toDate().toISOString(),
                 id: doc.ref.id
             } as Technologies;
         });
@@ -68,7 +70,17 @@ export const fetchTechnologies = createAsyncThunk<
 const technologiesSlice = createSlice({
     name: 'technologies',
     initialState,
-    reducers: {},
+    reducers: {
+        technologySaved(state, action: PayloadAction<Technologies>) {
+            state.data = [...state.data.filter(technology => technology.id !== action.payload.id), action.payload];
+        },
+        technologiesReordered(state, action: PayloadAction<Technologies[]>) {
+            state.data = action.payload;
+        },
+        technologyDeleted(state, action: PayloadAction<string>) {
+            state.data = state.data.filter(technology => technology.id !== action.payload);
+        },
+    },
     extraReducers: (builder) => {
         builder
         .addCase(fetchTechnologies.pending, (state) => {
@@ -90,4 +102,5 @@ const technologiesSlice = createSlice({
     },
 });
 
+export const { technologySaved, technologyDeleted, technologiesReordered } = technologiesSlice.actions;
 export default technologiesSlice.reducer;

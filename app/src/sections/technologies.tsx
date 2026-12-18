@@ -1,3 +1,4 @@
+'use client'
 import { useEffect } from 'react';
 import { Marquee } from '@/app/src/components/ui/marquee'; 
 import Technology from '@/app/src/components/custom/technology';
