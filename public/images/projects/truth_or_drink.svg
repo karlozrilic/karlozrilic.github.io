@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="panel" gradientUnits="userSpaceOnUse" cx="380" cy="260" r="810">
+      <stop offset="0" stop-color="rgb(233,90,83)"/>
+      <stop offset="0.7" stop-color="rgb(229,50,42)"/>
+      <stop offset="1" stop-color="rgb(209,45,38)"/>
+    </radialGradient>
+    <path id="t" d="M115 96H248V136H206V293H160V136H115Z"/>
+    <path id="r" fill-rule="evenodd" d="M261 96H338C374 96 392 120 392 156C392 180 385 200 372 210L399 293H351L330 224H307V293H261ZM307 134V187H328C340 187 346 176 346 160C346 144 340 134 328 134Z"/>
+  </defs>
+  <rect width="1024" height="1024" rx="120" fill="#fff"/>
+  <rect x="64" y="64" width="896" height="760" rx="6" fill="url(#panel)"/>
+  <g fill="#fff">
+    <use xlink:href="#t"/>
+    <use xlink:href="#r"/>
+    <path d="M406 96H453V230C453 249 459 258 471.5 258C484 258 490 249 490 230V96H537V228C537 274 514 297 471.5 297C429 297 406 274 406 228Z"/>
+    <use xlink:href="#t" x="431"/>
+    <path d="M692 96H738V173H775V96H821V293H775V213H738V293H692Z"/>
+    <path fill-rule="evenodd" d="M196 338C246 338 271 374 271 440.5C271 507 246 543 196 543C146 543 121 507 121 440.5C121 374 146 338 196 338ZM195.5 377C177 377 168 391 168 420V460C168 489 177 503 195.5 503C214 503 223 489 223 460V420C223 391 214 377 195.5 377Z"/>
+    <use xlink:href="#r" x="26" y="246"/>
+    <path fill-rule="evenodd" d="M125 588H192C237 588 259 622 259 686.5C259 751 237 785 192 785H125ZM172 627V746H187C203 746 211 733 211 706V667C211 640 203 627 187 627Z"/>
+    <use xlink:href="#r" x="14" y="492"/>
+    <path d="M423 588H470V785H423Z"/>
+    <path d="M491 588H535L578 689V588H621V785H578L541 700L535 681V785H491Z"/>
+    <path d="M643 588H689V671L733 588H782L737 671L785 785H734L707 713L689 735V785H643Z"/>
+  </g>
+</svg>
