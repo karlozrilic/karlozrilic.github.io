@@ -16,7 +16,7 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from '@/app/src/components/ui/sidebar';
-import { ChevronRight, ChevronsUpDown, ExternalLink, Eye, FolderGit2, LogOutIcon, MoreHorizontal, Pencil, SquareTerminal } from 'lucide-react';
+import { ChevronRight, ChevronsUpDown, ExternalLink, Eye, FolderGit2, LogInIcon, LogOutIcon, MoreHorizontal, Pencil, SquareTerminal } from 'lucide-react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -27,9 +27,10 @@ import {
     DropdownMenuTrigger
 } from '@/app/src/components/ui/dropdown-menu';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/app/src/components/ui/collapsible';
-import { useAuth } from '@/hooks/useAuth';
+import { startAuth, useAuth } from '@/hooks/useAuth';
 import { Avatar, AvatarFallback, AvatarImage } from '@/app/src/components/ui/avatar';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { useIsMobile } from '@/hooks/use_mobile';
 import { useRouter } from 'next/navigation';
 import { useSelector } from 'react-redux';
@@ -66,6 +67,17 @@ export function AppSidebar() {
         if (!confirmLeave()) return;
         router.push(path);
         toggleSidebar();
+    }
+
+    async function adminLogin() {
+        startAuth();
+        try {
+            const { loginGoogle } = await import('@/helpers/firebase');
+            await loginGoogle();
+        } catch (error) {
+            console.error(error);
+            toast.error(`Couldn't sign in: ${error instanceof Error ? error.message : error}`);
+        }
     }
 
     async function adminLogout() {
@@ -256,7 +268,18 @@ export function AppSidebar() {
                         </DropdownMenu>
                     </SidebarMenu>
                 </SidebarFooter>
-            : null }
+            :
+                <SidebarFooter>
+                    <SidebarMenu>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton onClick={adminLogin}>
+                                <LogInIcon />
+                                Sign in
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </SidebarMenu>
+                </SidebarFooter>
+            }
         </Sidebar>
     )
 }

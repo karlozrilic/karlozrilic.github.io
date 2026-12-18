@@ -8,13 +8,11 @@ import { useWebHaptics } from 'web-haptics/react';
 import { startAuth, useAuth } from '@/hooks/useAuth';
 import { useSidebar } from '@/app/src/components/ui/sidebar';
 import { useLongPress } from '@/hooks/long_press';
-import { useIsMobile } from '@/hooks/use_mobile';
 
 export default function Header() {
 	const { user, loading } = useAuth();
 	const { trigger } = useWebHaptics();
 	const { toggleSidebar } = useSidebar();
-	const isMobile = useIsMobile();
 
 	const navRef = useRef<HTMLElement>(null);
 	const loginModuleRef = useRef<typeof import('@/helpers/firebase') | null>(null);
@@ -93,7 +91,7 @@ export default function Header() {
 	async function handleLogin() {
 		try {
 		  const { loginGoogle } = loginModuleRef.current ?? await import('@/helpers/firebase');
-		  await loginGoogle(!isMobile);
+		  await loginGoogle();
 		} catch (error) {
 		  console.error(error);
 		}
@@ -174,6 +172,15 @@ export default function Header() {
 					<button ref={closeDrawerButtonRef} className='text-2xl hover:text-primary'>✕</button>
 				</div>
 				{links()}
+				{user &&
+					<button
+						className='text-left'
+						onClick={() => {
+							closeDrawerHandler();
+							toggleSidebar();
+						}}
+					>Admin</button>
+				}
 				<AnimatedThemeToggler onClickCapture={themeToggle} />
 			</div>
 		</>

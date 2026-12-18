@@ -22,7 +22,7 @@ export function Thumbnail({ src, folder, className }: { src: string, folder: Ima
             folder === 'icons' ? 'bg-neutral-800' : 'bg-neutral-100 dark:bg-neutral-200',
             className
         )}>
-            <img key={src} src={src} alt='' loading='lazy' onError={fallbackToDefault} className='size-full object-contain' />
+            <img key={src} src={src} alt='' loading='lazy' referrerPolicy='no-referrer' onError={fallbackToDefault} className='size-full object-contain' />
         </span>
     );
 }

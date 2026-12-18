@@ -21,9 +21,8 @@ export function startAuth() {
     if (started) return;
     started = true;
 
-    Promise.all([import('@/lib/firebase'), import('firebase/auth'), import('@/helpers/firebase')])
-        .then(([{ auth }, { onAuthStateChanged }, { completeRedirectLogin }]) => {
-            completeRedirectLogin().catch((error) => console.error(error));
+    Promise.all([import('@/lib/firebase'), import('firebase/auth')])
+        .then(([{ auth }, { onAuthStateChanged }]) => {
             onAuthStateChanged(auth, (user) => {
                 try {
                     if (user) localStorage.setItem(ADMIN_FLAG, '1');
