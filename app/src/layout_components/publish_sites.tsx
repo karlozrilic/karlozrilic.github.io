@@ -12,9 +12,10 @@ import {
 } from '@/app/src/components/ui/sidebar';
 import { Spinner } from '@/app/src/components/ui/spinner';
 import { formatDate } from '@/helpers/constants';
+import { cn } from '@/lib/utils';
 
 const PUBLISH_URL = 'https://portfolio-proxy-mocha.vercel.app/api/publish';
-const POLL_MS = 10_000;
+const POLL_MS = 1000;
 
 const SITES = {
     portfolio: { name: 'Portfolio', url: 'https://karlozrilic.github.io' },
@@ -33,7 +34,14 @@ type Run = {
     message: string;
     url: string;
 };
-type Status = Record<Site, { latest: Run | null; live: Run | null; error?: string }>;
+type Status = Record<Site, {
+    latest: Run | null;
+    live: Run | null;
+    // commits on master that aren't on the site, null if GitHub couldn't tell
+    unpublished?: { count: number, messages: string[] } | null;
+    up?: boolean;
+    error?: string;
+}>;
 
 async function callProxy(method: 'GET' | 'POST', query = '') {
     const { auth } = await import('@/lib/firebase');
@@ -73,13 +81,19 @@ export default function PublishSites() {
     // sites being published, with the run that was already there before (it isn't the one to wait for)
     const watching = useRef(new Map<Site, number | null>());
 
+    const loading = useRef(false);
+
     const refresh = useCallback(async () => {
+        if (loading.current) return;
+        loading.current = true;
         let next: Status;
         try {
             next = await callProxy('GET');
         } catch {
             setFailed(true);
             return;
+        } finally {
+            loading.current = false;
         }
 
         for (const site of siteKeys) {
@@ -100,13 +114,27 @@ export default function PublishSites() {
 
     useEffect(() => {
         refresh();
+        // you push in another window, so look again when you come back
+        const onVisible = () => document.visibilityState === 'visible' && refresh();
+        document.addEventListener('visibilitychange', onVisible);
+        return () => document.removeEventListener('visibilitychange', onVisible);
     }, [refresh]);
 
     const polling = busy.length > 0;
     useEffect(() => {
         if (!polling) return;
-        const timer = setInterval(refresh, POLL_MS);
-        return () => clearInterval(timer);
+        let timer: ReturnType<typeof setTimeout>;
+        let stopped = false;
+        // waits for each answer, they can take longer than the pause and would come back out of order
+        const poll = async () => {
+            await refresh();
+            if (!stopped) timer = setTimeout(poll, POLL_MS);
+        };
+        timer = setTimeout(poll, POLL_MS);
+        return () => {
+            stopped = true;
+            clearTimeout(timer);
+        };
     }, [polling, refresh]);
 
     async function publish(site: Site) {
@@ -127,10 +155,18 @@ export default function PublishSites() {
     function describe(site: Site) {
         if (busy.includes(site)) return 'Publishing...';
         if (!status) return failed ? 'Status unavailable' : 'Checking...';
-        const { latest, live, error } = status[site];
+        const { latest, live, up, error } = status[site];
+        if (up === false) return "Site is down, can't reach it";
         if (error) return error;
         if (latest && latest.conclusion !== 'success') return `Last publish: ${latest.conclusion}`;
         return live ? `Live since ${formatTime(live.finishedAt)}` : 'Never published';
+    }
+
+    function dotColor(site: Site) {
+        if (busy.includes(site)) return 'bg-orange-500 animate-pulse motion-reduce:animate-none';
+        const up = failed ? undefined : status?.[site].up;
+        if (up === undefined) return 'bg-muted-foreground/40';
+        return up ? 'bg-green-500' : 'bg-red-500';
     }
 
     return (
@@ -140,19 +176,32 @@ export default function PublishSites() {
                 {siteKeys.map(site => {
                     const isBusy = busy.includes(site);
                     const run = status?.[site].latest;
+                    const unpublished = isBusy ? null : status?.[site].unpublished;
                     return (
                         <SidebarMenuItem key={site}>
                             <SidebarMenuButton
                                 size='lg'
+                                className='h-auto min-h-12'
                                 onClick={() => publish(site)}
                                 // an older proxy ignores the site and publishes the portfolio, so wait for a status first
                                 disabled={isBusy || !status}
-                                title={run ? `${run.commit} ${run.message}` : undefined}
+                                title={unpublished?.count ?
+                                    `Not published yet:\n${unpublished.messages.join('\n')}${unpublished.count > unpublished.messages.length ? '\n...' : ''}`
+                                : run ? `${run.commit} ${run.message}` : undefined}
                             >
                                 {isBusy ? <Spinner /> : <Rocket />}
                                 <span className='grid flex-1 leading-tight'>
-                                    <span className='font-medium'>Publish {SITES[site].name}</span>
+                                    <span className='flex items-center gap-2 font-medium'>
+                                        Publish {SITES[site].name}
+                                        {/* the line below says the same in words */}
+                                        <span aria-hidden className={cn('size-2 shrink-0 rounded-full', dotColor(site))} />
+                                    </span>
                                     <span className='truncate text-xs text-muted-foreground' aria-live='polite'>{describe(site)}</span>
+                                    {!!unpublished?.count &&
+                                        <span className='truncate text-xs font-medium text-orange-700 dark:text-orange-400'>
+                                            {unpublished.count} new {unpublished.count === 1 ? 'commit' : 'commits'} to publish
+                                        </span>
+                                    }
                                 </span>
                             </SidebarMenuButton>
                             {run &&
