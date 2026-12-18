@@ -39,7 +39,8 @@ export const fetchProjects = createAsyncThunk<
 
     try {
         const projectsSnapshot = await getDocs(query(collection(db, 'projects'), orderBy('order_no', 'asc')));
-        projectsData = projectsSnapshot.docs.map(doc => {
+        // filtered here because where('show') + orderBy('order_no') would need a composite index
+        projectsData = projectsSnapshot.docs.filter(doc => doc.data().show === true).map(doc => {
             const data = doc.data() as
                 Omit<Project, 'updated'> & 
                 {
