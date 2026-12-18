@@ -44,7 +44,8 @@ export default async function Page({
                     break;
                 case 'projects':
                     // stored without the extension, and the same logo can be there as svg and png
-                    page = <ProjectsEdit adminOnly={true} images={[...new Set(listImages('projects').map(file => file.replace(/\.\w+$/, '')))]} />;
+                    // projects are stored without an extension and shown as .svg
+                    page = <ProjectsEdit adminOnly={true} images={listImages('projects').filter(file => file.endsWith('.svg')).map(file => file.slice(0, -4))} />;
                     break;
                 default:
                     break;

@@ -1,4 +1,5 @@
-import { isImageUrl, technologyImageSrc } from '@/helpers/images';
+import Image from 'next/image';
+import { DEFAULT_IMAGE, fallbackToDefault, isImageUrl, technologyImageSrc } from '@/helpers/images';
 import { cn } from '@/lib/utils';
 import { ReactSVG } from 'react-svg';
 
@@ -18,11 +19,12 @@ export default function Technology({image, name}: {image: string, name: string})
             <div className='flex flex-row items-center gap-2'>
                 {/* icons from the folder are inlined so they follow the theme color, uploads are plain images */}
                 {isImageUrl(image) ?
-                    <img src={image} alt='' className='size-8 object-contain' />
+                    <Image src={image} alt='' width={32} height={32} onError={fallbackToDefault} className='size-8 object-contain' />
                 :
                     <ReactSVG
                         style={{ width: 32, height: 32, display: 'inline-block' }}
                         src={technologyImageSrc(image)}
+                        fallback={() => <img src={DEFAULT_IMAGE} alt='' className='size-8' />}
                         // decorative, the technology name is right next to it
                         beforeInjection={(svg) => {
                             svg.removeAttribute('role');

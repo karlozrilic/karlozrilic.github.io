@@ -8,8 +8,8 @@ import { Field, FieldError, FieldLabel } from '@/app/src/components/ui/field';
 import { Popover, PopoverContent, PopoverTrigger } from '@/app/src/components/ui/popover';
 import { Spinner } from '@/app/src/components/ui/spinner';
 import type { FormFieldProps } from '@/app/src/components/custom/form_fields';
-import { fallbackToPng, isImageUrl } from '@/helpers/images';
-import { canUpload, uploadImage, type ImageFolder } from '@/lib/upload_image';
+import { fallbackToDefault, isImageUrl } from '@/helpers/images';
+import { uploadImage, type ImageFolder } from '@/lib/upload_image';
 import { cn } from '@/lib/utils';
 
 const imageName = (image: string) => isImageUrl(image) ? image.split('/').pop()! : image;
@@ -22,7 +22,7 @@ export function Thumbnail({ src, folder, className }: { src: string, folder: Ima
             folder === 'icons' ? 'bg-neutral-800' : 'bg-neutral-100 dark:bg-neutral-200',
             className
         )}>
-            <img key={src} src={src} alt='' loading='lazy' onError={fallbackToPng} className='size-full object-contain' />
+            <img key={src} src={src} alt='' loading='lazy' onError={fallbackToDefault} className='size-full object-contain' />
         </span>
     );
 }
@@ -95,33 +95,29 @@ export default function ImageField<V extends FieldValues>({ control, name, id, l
                                         </button>
                                     )}
                                 </div>
-                                {canUpload &&
-                                    <>
-                                        <input
-                                            ref={fileRef}
-                                            type='file'
-                                            accept='image/*'
-                                            hidden
-                                            onChange={(event) => {
-                                                const file = event.target.files?.[0];
-                                                // so picking the same file again after an error still counts as a change
-                                                event.target.value = '';
-                                                if (file) upload(file, field.onChange);
-                                            }}
-                                        />
-                                        <Button
-                                            type='button'
-                                            variant='outline'
-                                            size='sm'
-                                            className='mt-2 w-full'
-                                            disabled={uploading}
-                                            onClick={() => fileRef.current?.click()}
-                                        >
-                                            {uploading ? <Spinner /> : <Upload />}
-                                            Upload
-                                        </Button>
-                                    </>
-                                }
+                                <input
+                                    ref={fileRef}
+                                    type='file'
+                                    accept='.svg,.png,.jpg,.jpeg,.webp,.gif,.avif'
+                                    hidden
+                                    onChange={(event) => {
+                                        const file = event.target.files?.[0];
+                                        // so picking the same file again after an error still counts as a change
+                                        event.target.value = '';
+                                        if (file) upload(file, field.onChange);
+                                    }}
+                                />
+                                <Button
+                                    type='button'
+                                    variant='outline'
+                                    size='sm'
+                                    className='mt-2 w-full'
+                                    disabled={uploading}
+                                    onClick={() => fileRef.current?.click()}
+                                >
+                                    {uploading ? <Spinner /> : <Upload />}
+                                    Upload
+                                </Button>
                             </PopoverContent>
                         </Popover>
                         {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
