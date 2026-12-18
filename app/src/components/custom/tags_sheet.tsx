@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react';
-import { Check, Lock, Pencil, Trash, X } from 'lucide-react';
+import { Check, Lock, Pencil, Plus, Trash, X } from 'lucide-react';
 import { toast } from 'sonner';
 import {
     AlertDialog,
@@ -26,15 +26,17 @@ type TagsSheetProps = {
     projects: Project[];
     // runs before anything is saved
     prepare: () => Promise<void>;
+    onCreate: (name: string) => string | undefined;
     onRenamed: (tag: Tag) => void;
     // projects = all of them, without the tag
     onDeleted: (id: string, projects: Project[]) => void;
 };
 
-export default function TagsSheet({ open, onOpenChange, tags, projects, prepare, onRenamed, onDeleted }: TagsSheetProps) {
+export default function TagsSheet({ open, onOpenChange, tags, projects, prepare, onCreate, onRenamed, onDeleted }: TagsSheetProps) {
     const [editing, setEditing] = useState<Tag | null>(null);
     const [toDelete, setToDelete] = useState<Tag | null>(null);
     const [saving, setSaving] = useState(false);
+    const [newName, setNewName] = useState('');
 
     const countOf = (id: string) => projects.filter(project => project.tags.includes(id)).length;
     const onProjects = (id: string) => `${countOf(id)} ${countOf(id) === 1 ? 'project' : 'projects'}`;
@@ -50,6 +52,16 @@ export default function TagsSheet({ open, onOpenChange, tags, projects, prepare,
         } finally {
             setSaving(false);
         }
+    }
+
+    function add() {
+        const name = newName.trim();
+        if (!name) return;
+        if (tags.some(tag => tag.name.toLowerCase() === name.toLowerCase())) {
+            toast.error(`You already have a tag called ${name}`);
+            return;
+        }
+        if (onCreate(name)) setNewName('');
     }
 
     function rename() {
@@ -87,6 +99,7 @@ export default function TagsSheet({ open, onOpenChange, tags, projects, prepare,
             open={open}
             onOpenChange={(open) => {
                 setEditing(null);
+                setNewName('');
                 onOpenChange(open);
             }}
         >
@@ -103,6 +116,25 @@ export default function TagsSheet({ open, onOpenChange, tags, projects, prepare,
                     <SheetTitle>Tags</SheetTitle>
                     <SheetDescription>Changes here save right away, for all projects</SheetDescription>
                 </SheetHeader>
+                <form
+                    className='flex gap-2 px-4 pb-3'
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        add();
+                    }}
+                >
+                    <Input
+                        aria-label='Name of the new tag'
+                        placeholder='New tag'
+                        className='h-8 flex-1'
+                        value={newName}
+                        onChange={(event) => setNewName(event.target.value)}
+                    />
+                    <Button type='submit' variant='outline' size='sm' disabled={!newName.trim()}>
+                        <Plus />
+                        Add
+                    </Button>
+                </form>
                 <ul className='flex flex-1 flex-col gap-1 overflow-y-auto px-4 pb-4'>
                     {tags.map(tag =>
                         <li key={tag.id} className='flex min-h-12 items-center gap-1'>

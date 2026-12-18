@@ -1,12 +1,14 @@
 'use client'
 
 import { useEffect, useState } from 'react';
+import { Tags } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import EditList, { type PanelProps } from '@/app/src/components/custom/edit_list';
+import { Button } from '@/app/src/components/ui/button';
 import FormPanel from '@/app/src/components/custom/form_panel';
 import { CheckboxField, TagsField, TextField } from '@/app/src/components/custom/form_fields';
 import ImageField, { Thumbnail } from '@/app/src/components/custom/image_field';
@@ -44,10 +46,9 @@ type ProjectPanelProps = PanelProps<Project> & {
     deletedTag: { id: string } | null;
     onCreateTag: (name: string) => string | undefined;
     prepareTags: (used?: string[]) => Promise<void>;
-    onManageTags: () => void;
 };
 
-function ProjectPanel({ images, allTags, deletedTag, onCreateTag, prepareTags, onManageTags, ...props }: ProjectPanelProps) {
+function ProjectPanel({ images, allTags, deletedTag, onCreateTag, prepareTags, ...props }: ProjectPanelProps) {
     const { item } = props;
     const dispatch = useDispatch<AppDispatch>();
     const projects = useSelector((state: RootState) => state.projects.data);
@@ -115,7 +116,6 @@ function ProjectPanel({ images, allTags, deletedTag, onCreateTag, prepareTags, o
                     label='Tags'
                     allTags={allTags}
                     onCreate={onCreateTag}
-                    onManage={onManageTags}
                 />
             </div>
             <CheckboxField control={control} name='show' id={fieldId('show')} label='Show on the site' />
@@ -168,6 +168,12 @@ export default function ProjectsEdit({ adminOnly, images }: { adminOnly?: boolea
                 adminOnly={adminOnly}
                 noun='project'
                 label='Projects'
+                actions={
+                    <Button variant='outline' size='sm' onClick={() => setTagsOpen(true)}>
+                        <Tags />
+                        Tags
+                    </Button>
+                }
                 items={projects}
                 load={load}
                 createDraft={(id): Project => ({
@@ -198,7 +204,6 @@ export default function ProjectsEdit({ adminOnly, images }: { adminOnly?: boolea
                         deletedTag={deletedTag}
                         onCreateTag={createTag}
                         prepareTags={prepareTags}
-                        onManageTags={() => setTagsOpen(true)}
                     />
                 }
             />
@@ -208,6 +213,7 @@ export default function ProjectsEdit({ adminOnly, images }: { adminOnly?: boolea
                 tags={allTags}
                 projects={projects}
                 prepare={prepareTags}
+                onCreate={createTag}
                 onRenamed={(tag) => dispatch(tagSaved(tag))}
                 onDeleted={(id, projects) => {
                     dispatch(projectsChanged(projects));

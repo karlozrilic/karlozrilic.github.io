@@ -24,6 +24,8 @@ type EditListProps<T> = {
     // what one item is called, like "project"
     noun: string;
     label: string;
+    // next to the add button
+    actions?: React.ReactNode;
     items: T[];
     // has to be defined outside of the component, a new function would load again
     load: (dispatch: AppDispatch) => Promise<unknown>;
@@ -89,6 +91,7 @@ export default function EditList<T extends { id: string }>({
     adminOnly,
     noun,
     label,
+    actions,
     items: saved,
     load,
     createDraft,
@@ -210,10 +213,13 @@ export default function EditList<T extends { id: string }>({
                 aria-label={label}
                 className='flex min-w-0 flex-col md:sticky md:top-[calc(var(--header-height,68px)+1.5rem)] md:max-h-[calc(100svh-var(--header-height,68px)-3rem)]'
             >
-                <Button variant='outline' size='sm' className='mb-3 w-full shrink-0' onClick={add}>
-                    <Plus />
-                    Add {noun}
-                </Button>
+                <div className='mb-3 flex shrink-0 gap-2'>
+                    <Button variant='outline' size='sm' className='flex-1' onClick={add}>
+                        <Plus />
+                        Add {noun}
+                    </Button>
+                    {actions}
+                </div>
                 {reorder ?
                     <Reorder.Group
                         axis='y'

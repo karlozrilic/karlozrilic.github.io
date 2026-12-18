@@ -51,11 +51,10 @@ export function CheckboxField<V extends FieldValues>({ control, name, id, label 
     );
 }
 
-export function TagsField<V extends FieldValues>({ control, name, id, label, allTags, onCreate, onManage }: FormFieldProps<V> & {
+export function TagsField<V extends FieldValues>({ control, name, id, label, allTags, onCreate }: FormFieldProps<V> & {
     allTags: Tag[];
     // gives back the id, or nothing if the name can't be used
     onCreate: (name: string) => string | undefined;
-    onManage: () => void;
 }) {
     const [text, setText] = useState('');
     return (
@@ -72,10 +71,7 @@ export function TagsField<V extends FieldValues>({ control, name, id, label, all
                 }
                 return (
                     <FieldSet>
-                        <FieldLegend variant='label' className='flex w-full items-center justify-between'>
-                            {label}
-                            <Button type='button' variant='link' size='sm' className='h-auto p-0 text-muted-foreground' onClick={onManage}>Edit tags</Button>
-                        </FieldLegend>
+                        <FieldLegend variant='label'>{label}</FieldLegend>
                         <div className='flex flex-wrap items-center gap-2'>
                             {[...new Set([...allTags.map(tag => tag.id), ...tags])].map(tag => {
                                 const selected = tags.includes(tag);
