@@ -6,7 +6,7 @@ import { BentoCard, BentoGrid } from '@/app/src/components/ui/bento-grid';
 import { useWebHaptics } from 'web-haptics/react';
 import { AspectRatio } from '@/app/src/components/ui/aspect-ratio';
 import Image from 'next/image';
-import { fallbackToDefault, projectImageSrc } from '@/helpers/images';
+import { DEFAULT_IMAGE, fallbackToDefault } from '@/helpers/images';
 import { tagName } from '@/helpers/tags';
 import SectionHeading from '@/app/src/components/custom/section_heading';
 
@@ -100,7 +100,7 @@ export default function Projects() {
                                     className='flex items-center bg-neutral-100 dark:bg-neutral-200'
                                 >
                                     <Image
-                                        src={projectImageSrc(project.image)}
+                                        src={project.image || DEFAULT_IMAGE}
                                         alt={`${project.title} logo`}
                                         width={100}
                                         height={100}

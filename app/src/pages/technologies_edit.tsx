@@ -11,7 +11,7 @@ import ImageField, { Thumbnail } from '@/app/src/components/custom/image_field';
 import { fetchTechnologies, technologiesReordered, technologyDeleted, technologySaved } from '@/app/src/store/slices/technologiesSlice';
 import { AppDispatch, RootState } from '@/app/src/store/store';
 import { Technologies } from '@/app/src/types/technologies/technologies';
-import { technologyImageSrc } from '@/helpers/images';
+import { isImageUrl } from '@/helpers/images';
 import { technologySchema } from '@/helpers/schema';
 
 type TechnologyValues = z.infer<typeof technologySchema>;
@@ -32,7 +32,7 @@ const endOfList = (technologies: Technologies[]) => ({
     order: Math.max(-1, ...technologies.filter(technology => technology.row === LAST_ROW).map(technology => technology.order)) + 1,
 });
 
-function TechnologyPanel({ images, ...props }: PanelProps<Technologies> & { images: string[] }) {
+function TechnologyPanel(props: PanelProps<Technologies>) {
     const { item } = props;
     const dispatch = useDispatch<AppDispatch>();
     const technologies = useSelector((state: RootState) => state.technologies.data);
@@ -53,21 +53,21 @@ function TechnologyPanel({ images, ...props }: PanelProps<Technologies> & { imag
                 dispatch(technologyDeleted(item.id));
                 props.onDeleted();
             }}
-            versionToValues={toValues}
+            versionToValues={(version) => ({ ...toValues(version), image: isImageUrl(version.image) ? version.image : form.getValues('image') })}
             renderVersion={(version) =>
                 <div className='mb-3 flex items-center gap-3 text-sm'>
-                    {version.image && <Thumbnail folder='icons' src={technologyImageSrc(version.image)} className='size-10' />}
+                    {isImageUrl(version.image) && <Thumbnail folder='icons' src={version.image} className='size-10' />}
                     <p className='font-medium'>{version.name}</p>
                 </div>
             }
         >
             <TextField control={control} name='name' id={fieldId('name')} label='Name' />
-            <ImageField control={control} name='image' id={fieldId('image')} label='Icon' images={images} toSrc={technologyImageSrc} folder='icons' />
+            <ImageField control={control} name='image' id={fieldId('image')} label='Icon' folder='icons' />
         </FormPanel>
     );
 }
 
-export default function TechnologiesEdit({ adminOnly, images }: { adminOnly?: boolean, images: string[] }) {
+export default function TechnologiesEdit({ adminOnly }: { adminOnly?: boolean }) {
     const dispatch = useDispatch<AppDispatch>();
     const technologies = useSelector((state: RootState) => state.technologies.data);
 
@@ -93,7 +93,7 @@ export default function TechnologiesEdit({ adminOnly, images }: { adminOnly?: bo
                 position: (order, row) => ({ order, row }),
                 show: (items) => dispatch(technologiesReordered(items)),
             }}
-            renderPanel={(props) => <TechnologyPanel {...props} images={images} />}
+            renderPanel={(props) => <TechnologyPanel {...props} />}
         />
     );
 }

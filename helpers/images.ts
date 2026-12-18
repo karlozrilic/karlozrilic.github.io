@@ -1,11 +1,7 @@
 import type { SyntheticEvent } from 'react';
 
-// an image is either a file from public/images or the full URL of an uploaded one
-export const isImageUrl = (image: string) => /^https?:\/\//.test(image);
-
-// projects are stored without an extension, technologies with one
-export const projectImageSrc = (image: string) => isImageUrl(image) ? image : `/images/projects/${image}.svg`;
-export const technologyImageSrc = (image: string) => isImageUrl(image) ? image : `/images/icons/${image}`;
+// images are links to the Cloudflare bucket. Old versions in History can still have the name of a file that's gone
+export const isImageUrl = (image?: string) => /^https?:\/\//.test(image ?? '');
 
 // shown when an image is missing or can't be loaded
 export const DEFAULT_IMAGE = '/images/default.svg';

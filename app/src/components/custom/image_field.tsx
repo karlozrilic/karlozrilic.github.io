@@ -8,11 +8,11 @@ import { Field, FieldError, FieldLabel } from '@/app/src/components/ui/field';
 import { Popover, PopoverContent, PopoverTrigger } from '@/app/src/components/ui/popover';
 import { Spinner } from '@/app/src/components/ui/spinner';
 import type { FormFieldProps } from '@/app/src/components/custom/form_fields';
-import { fallbackToDefault, isImageUrl } from '@/helpers/images';
-import { uploadImage, type ImageFolder } from '@/lib/upload_image';
+import { fallbackToDefault } from '@/helpers/images';
+import { listImages, uploadImage, type ImageFolder } from '@/lib/upload_image';
 import { cn } from '@/lib/utils';
 
-const imageName = (image: string) => isImageUrl(image) ? image.split('/').pop()! : image;
+const imageName = (image: string) => decodeURIComponent(image.split('/').pop()!);
 
 // same background in both themes: the technology icons are white, the project logos are made for a light one
 export function Thumbnail({ src, folder, className }: { src: string, folder: ImageFolder, className?: string }) {
@@ -27,14 +27,26 @@ export function Thumbnail({ src, folder, className }: { src: string, folder: Ima
     );
 }
 
-export default function ImageField<V extends FieldValues>({ control, name, id, label, images, toSrc, folder }: FormFieldProps<V> & {
-    images: string[];
-    toSrc: (image: string) => string;
+export default function ImageField<V extends FieldValues>({ control, name, id, label, folder }: FormFieldProps<V> & {
     folder: ImageFolder;
 }) {
     const [open, setOpen] = useState(false);
     const [uploading, setUploading] = useState(false);
+    // null until they're loaded
+    const [images, setImages] = useState<string[] | null>(null);
+    const [failed, setFailed] = useState(false);
     const fileRef = useRef<HTMLInputElement>(null);
+
+    // every time it opens, the same image could have been uploaded from another project
+    async function load() {
+        setFailed(false);
+        try {
+            setImages(await listImages(folder));
+        } catch (error) {
+            console.error(error);
+            setFailed(true);
+        }
+    }
 
     async function upload(file: File, onChange: (image: string) => void) {
         setUploading(true);
@@ -58,7 +70,13 @@ export default function ImageField<V extends FieldValues>({ control, name, id, l
                 return (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={id}>{label}</FieldLabel>
-                        <Popover open={open} onOpenChange={setOpen}>
+                        <Popover
+                            open={open}
+                            onOpenChange={(open) => {
+                                setOpen(open);
+                                if (open) load();
+                            }}
+                        >
                             <PopoverTrigger asChild>
                                 <Button
                                     ref={field.ref}
@@ -68,15 +86,15 @@ export default function ImageField<V extends FieldValues>({ control, name, id, l
                                     className='justify-start px-2 font-normal'
                                     aria-invalid={fieldState.invalid}
                                 >
-                                    {value && <Thumbnail folder={folder} src={toSrc(value)} className='h-6 w-9' />}
+                                    {value && <Thumbnail folder={folder} src={value} className='h-6 w-9' />}
                                     <span className='truncate'>{value ? imageName(value) : 'Pick an image'}</span>
                                     <ChevronsUpDown className='ml-auto text-muted-foreground' />
                                 </Button>
                             </PopoverTrigger>
                             <PopoverContent className='w-80 p-2' align='start'>
                                 <div className='grid max-h-72 grid-cols-3 gap-1 overflow-y-auto'>
-                                    {/* an uploaded image isn't in the folder, so it's added to the list */}
-                                    {(value && !images.includes(value) ? [value, ...images] : images).map(image =>
+                                    {/* the current one is always there, also while the rest is loading */}
+                                    {(value && !images?.includes(value) ? [value, ...images ?? []] : images ?? []).map(image =>
                                         <button
                                             key={image}
                                             type='button'
@@ -90,11 +108,18 @@ export default function ImageField<V extends FieldValues>({ control, name, id, l
                                                 image === value && 'border-brand'
                                             )}
                                         >
-                                            <Thumbnail folder={folder} src={toSrc(image)} className='h-12 w-full' />
+                                            <Thumbnail folder={folder} src={image} className='h-12 w-full' />
                                             <span className='w-full truncate'>{imageName(image)}</span>
                                         </button>
                                     )}
                                 </div>
+                                {failed ?
+                                    <p className='p-2 text-sm text-destructive' role='alert'>Couldn't load your images, close this and try again.</p>
+                                : !images ?
+                                    <p className='flex items-center gap-2 p-2 text-sm text-muted-foreground'><Spinner /> Loading images</p>
+                                : !images.length && !value &&
+                                    <p className='p-2 text-sm text-muted-foreground'>Nothing here yet, upload the first one.</p>
+                                }
                                 <input
                                     ref={fileRef}
                                     type='file'

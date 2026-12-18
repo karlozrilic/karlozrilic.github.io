@@ -1,7 +1,6 @@
 import Image from 'next/image';
-import { DEFAULT_IMAGE, fallbackToDefault, isImageUrl, technologyImageSrc } from '@/helpers/images';
+import { DEFAULT_IMAGE, fallbackToDefault } from '@/helpers/images';
 import { cn } from '@/lib/utils';
-import { ReactSVG } from 'react-svg';
 
 export default function Technology({image, name}: {image: string, name: string}) {
     return (
@@ -17,22 +16,16 @@ export default function Technology({image, name}: {image: string, name: string})
             }
         >
             <div className='flex flex-row items-center gap-2'>
-                {/* icons from the folder are inlined so they follow the theme color, uploads are plain images */}
-                {isImageUrl(image) ?
-                    <Image src={image} alt='' width={32} height={32} onError={fallbackToDefault} className='size-8 object-contain' />
-                :
-                    <ReactSVG
-                        style={{ width: 32, height: 32, display: 'inline-block' }}
-                        src={technologyImageSrc(image)}
-                        fallback={() => <img src={DEFAULT_IMAGE} alt='' className='size-8' />}
-                        // decorative, the technology name is right next to it
-                        beforeInjection={(svg) => {
-                            svg.removeAttribute('role');
-                            svg.setAttribute('aria-hidden', 'true');
-                        }}
-                        className='fill-foreground'
-                    />
-                }
+                {/* the icons are drawn in white for the dark theme, inverted they work on the light one. hue-rotate keeps other colors as they are */}
+                <Image
+                    src={image || DEFAULT_IMAGE}
+                    // decorative, the technology name is right next to it
+                    alt=''
+                    width={32}
+                    height={32}
+                    onError={fallbackToDefault}
+                    className='size-8 object-contain invert hue-rotate-180 dark:filter-none'
+                />
                 <div className='flex flex-col'>
                     <figcaption className='text-sm font-medium dark:text-white'>
                         {name}

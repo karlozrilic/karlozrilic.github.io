@@ -18,7 +18,7 @@ import { fetchTags, tagDeleted, tagSaved } from '@/app/src/store/slices/tagsSlic
 import { convertTags, saveTag, tagRef } from '@/app/src/service/firebase';
 import { AppDispatch, RootState } from '@/app/src/store/store';
 import { Project } from '@/app/src/types/project/project';
-import { projectImageSrc } from '@/helpers/images';
+import { isImageUrl } from '@/helpers/images';
 import { projectSchema } from '@/helpers/schema';
 import { listTags, tagName, toTagId, type Tag } from '@/helpers/tags';
 
@@ -40,7 +40,6 @@ const toValues = (project: Project): ProjectValues => ({
 const lastOrder = (projects: Project[]) => Math.max(-1, ...projects.map(project => project.order_no));
 
 type ProjectPanelProps = PanelProps<Project> & {
-    images: string[];
     allTags: Tag[];
     // an object, so deleting the same tag again still counts as a change
     deletedTag: { id: string } | null;
@@ -48,7 +47,7 @@ type ProjectPanelProps = PanelProps<Project> & {
     prepareTags: (used?: string[]) => Promise<void>;
 };
 
-function ProjectPanel({ images, allTags, deletedTag, onCreateTag, prepareTags, ...props }: ProjectPanelProps) {
+function ProjectPanel({ allTags, deletedTag, onCreateTag, prepareTags, ...props }: ProjectPanelProps) {
     const { item } = props;
     const dispatch = useDispatch<AppDispatch>();
     const projects = useSelector((state: RootState) => state.projects.data);
@@ -84,10 +83,15 @@ function ProjectPanel({ images, allTags, deletedTag, onCreateTag, prepareTags, .
                 return { tags: tags.map(tagRef) };
             }}
             // tags aren't in old versions, and hiding a project isn't part of its content, so both stay as they are now
-            versionToValues={(version) => ({ ...toValues(version), tags: form.getValues('tags'), show: form.getValues('show') })}
+            versionToValues={(version) => ({
+                ...toValues(version),
+                image: isImageUrl(version.image) ? version.image : form.getValues('image'),
+                tags: form.getValues('tags'),
+                show: form.getValues('show'),
+            })}
             renderVersion={(version) =>
                 <div className='mb-3 flex gap-3 text-sm'>
-                    {version.image && <Thumbnail folder='projects' src={projectImageSrc(version.image)} className='h-12 w-20' />}
+                    {isImageUrl(version.image) && <Thumbnail folder='projects' src={version.image} className='h-12 w-20' />}
                     <div className='min-w-0'>
                         <p className='font-medium'>{version.title}</p>
                         <p>{version.content}</p>
@@ -99,7 +103,7 @@ function ProjectPanel({ images, allTags, deletedTag, onCreateTag, prepareTags, .
             }
         >
             <TextField control={control} name='title' id={fieldId('title')} label='Title' />
-            <ImageField control={control} name='image' id={fieldId('image')} label='Image' images={images} toSrc={projectImageSrc} folder='projects' />
+            <ImageField control={control} name='image' id={fieldId('image')} label='Image' folder='projects' />
             <div className='sm:col-span-2'>
                 <TextField control={control} name='content' id={fieldId('content')} label='Description' multiline />
             </div>
@@ -123,7 +127,7 @@ function ProjectPanel({ images, allTags, deletedTag, onCreateTag, prepareTags, .
     );
 }
 
-export default function ProjectsEdit({ adminOnly, images }: { adminOnly?: boolean, images: string[] }) {
+export default function ProjectsEdit({ adminOnly }: { adminOnly?: boolean }) {
     const dispatch = useDispatch<AppDispatch>();
     const projects = useSelector((state: RootState) => state.projects.data);
     const [tagsOpen, setTagsOpen] = useState(false);
@@ -199,7 +203,6 @@ export default function ProjectsEdit({ adminOnly, images }: { adminOnly?: boolea
                 renderPanel={(props) =>
                     <ProjectPanel
                         {...props}
-                        images={images}
                         allTags={allTags}
                         deletedTag={deletedTag}
                         onCreateTag={createTag}
