@@ -35,7 +35,7 @@ export default function HomeIntro({ ready, onDone }: { ready: boolean, onDone: (
         return () => {
             clearTimeout(minTimer);
             clearInterval(captionTimer);
-            document.documentElement.classList.remove('intro-running');
+            document.documentElement.classList.remove('intro-running', 'intro-landing');
         };
     }, []);
 
@@ -57,17 +57,21 @@ export default function HomeIntro({ ready, onDone }: { ready: boolean, onDone: (
             return () => clearTimeout(timer);
         }
 
+        document.documentElement.classList.add('intro-landing');
+
         // switch from the centered % values to px, otherwise there's nothing to animate from
+        // absolute so it scrolls with the page, otherwise scrolling mid-flight makes it miss the spot
         const from = box.getBoundingClientRect();
-        setBoxStyle({ left: from.left, top: from.top, width: from.width, translate: '0 0' });
+        setBoxStyle({ position: 'absolute', left: from.left + window.scrollX, top: from.top + window.scrollY, width: from.width, translate: '0 0' });
 
         let frame = requestAnimationFrame(() => {
             frame = requestAnimationFrame(() => {
                 const to = target.getBoundingClientRect();
                 setFlying(true);
                 setBoxStyle({
-                    left: to.left,
-                    top: to.top,
+                    position: 'absolute',
+                    left: to.left + window.scrollX,
+                    top: to.top + window.scrollY,
                     width: to.width,
                     translate: '0 0',
                     transition: `left ${FLY_MS}ms ${EASE}, top ${FLY_MS}ms ${EASE}, width ${FLY_MS}ms ${EASE}`,

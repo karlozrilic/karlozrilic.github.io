@@ -48,6 +48,16 @@
     visibility: hidden;
 }
 
+/* keeps the header above the flying photo (z-51), fading in as the cover fades out (FLY_MS in home_intro) */
+.intro-landing nav {
+    z-index: 52;
+    animation: header-in .7s cubic-bezier(.4, 0, .2, 1);
+}
+
+@keyframes header-in {
+    from { opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .loading-dots span,
     .loading-develop,
