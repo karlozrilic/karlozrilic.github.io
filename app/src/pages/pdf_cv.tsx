@@ -120,11 +120,6 @@ export default function PDFCV() {
                     <View style={styles.section}>
                         <Text style={styles.sectionTitle}>Profile</Text>
                         <Text>{aboutMe.data?.markdown}</Text>
-                        {/*<Text style={styles.text}>
-                            Software engineer with 5+ years of experience building web applications,
-                            APIs, and internal tools. Focused on clean architecture, performance,
-                            and user-centered development.
-                        </Text>*/}
                     </View>
 
                     {/* EXPERIENCE */}
