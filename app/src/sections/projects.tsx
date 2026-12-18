@@ -104,7 +104,6 @@ export default function Projects() {
                                         alt={`${project.title} logo`}
                                         width={100}
                                         height={100}
-                                        referrerPolicy='no-referrer'
                                         onError={fallbackToDefault}
                                         className='w-full h-full object-contain scale-75 transition-transform duration-300 ease-out group-hover:scale-80'
                                     />

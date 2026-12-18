@@ -23,7 +23,6 @@ export default function Technology({image, name}: {image: string, name: string})
                     alt=''
                     width={32}
                     height={32}
-                    referrerPolicy='no-referrer'
                     onError={fallbackToDefault}
                     className='size-8 object-contain invert hue-rotate-180 dark:filter-none'
                 />
