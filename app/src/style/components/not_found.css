@@ -1,0 +1,227 @@
+.cabins {
+	--roof: #d9d5cc;
+	--wall: #f3f0e9;
+	--ground: #b9ad9a;
+	--room: linear-gradient(#17130f, #2e2721);
+	--room-text: #f1e9dc;
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+}
+
+/* evening: the wall goes dark and someone left the lights on inside */
+.dark .cabins {
+	--roof: #2f2d2b;
+	--wall: #45423e;
+	--ground: #25221f;
+	--room: radial-gradient(circle at 50% 18%, #ffdf9c, #eda945 75%);
+	--room-text: #2b1a05;
+}
+
+.cabin,
+.cabins::before,
+.cabins::after {
+	background:
+		linear-gradient(var(--roof) .7rem, rgb(0 0 0 / .16) .7rem, transparent 1.5rem),
+		linear-gradient(to top, var(--ground) 2.5rem, transparent 2.5rem),
+		var(--wall);
+}
+
+.cabin {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 2rem 0 2.5rem;
+}
+
+/* the door's color in the wet concrete */
+.cabin::after {
+	content: '';
+	position: absolute;
+	bottom: 0;
+	width: 5.5rem;
+	height: 2.4rem;
+	background: linear-gradient(var(--door), transparent);
+	opacity: .35;
+	filter: blur(3px);
+}
+
+.cabin-vent {
+	width: 3.75rem;
+	height: 1.1rem;
+	margin-bottom: .75rem;
+	border: .2rem solid var(--door);
+	background: #1d1915;
+}
+
+.cabin-room {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	width: min(6rem, 27vw);
+	height: 11.5rem;
+	perspective: 40rem;
+	background: var(--room);
+	color: var(--room-text);
+	box-shadow: 0 0 0 .2rem color-mix(in oklab, var(--door), black 18%);
+	outline-offset: .4rem;
+}
+
+.cabin-room:focus-visible {
+	outline: 3px solid var(--brand);
+}
+
+.cabin-note {
+	padding-left: 1.9rem;
+	padding-right: .35rem;
+	font-family: var(--font-caveat), cursive;
+	font-size: 1.25rem;
+	line-height: 1.05;
+	text-align: center;
+}
+
+.cabin-door {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	justify-content: center;
+	padding-top: 2.25rem;
+	transform-origin: left;
+	transition: transform .5s cubic-bezier(.16, 1, .3, 1);
+	animation: cabin-check .75s cubic-bezier(.45, 0, .3, 1) calc(.35s + var(--i) * .16s);
+	/* vertical planks */
+	background:
+		linear-gradient(to right, rgb(0 0 0 / .18), transparent 12%),
+		repeating-linear-gradient(to right, transparent 0 .9rem, rgb(0 0 0 / .2) .9rem .97rem),
+		var(--door);
+}
+
+.cabin-door-slats {
+	background:
+		linear-gradient(to right, rgb(0 0 0 / .18), transparent 12%),
+		repeating-linear-gradient(rgb(255 255 255 / .1) 0 .08rem, transparent .08rem .45rem, rgb(0 0 0 / .22) .5rem .56rem),
+		var(--door);
+}
+
+/* handle */
+.cabin-door::after {
+	content: '';
+	position: absolute;
+	right: .45rem;
+	top: 52%;
+	width: .3rem;
+	height: 1rem;
+	border-radius: 1rem;
+	background: #e9e4da;
+	box-shadow: 0 1px 2px rgb(0 0 0 / .5);
+}
+
+.dark .cabin-door,
+.dark .cabin-vent {
+	filter: brightness(.82);
+}
+
+.cabin-sign {
+	height: fit-content;
+	padding: .1rem .4rem .2rem;
+	rotate: -3deg;
+	background: #fffdf8;
+	color: #262321;
+	font-family: var(--font-caveat), cursive;
+	font-size: min(1.2rem, 5vw);
+	font-weight: 600;
+	line-height: 1.2;
+	box-shadow: 0 2px 5px rgb(0 0 0 / .3);
+}
+
+.cabin:nth-child(even) .cabin-sign {
+	rotate: 2deg;
+}
+
+.cabin-room:focus-visible .cabin-door,
+.cabin-room[data-open] .cabin-door {
+	transform: rotateY(-74deg);
+	animation: none;
+}
+
+@media (hover: hover) {
+	.cabin-room:hover .cabin-door {
+		transform: rotateY(-74deg);
+		animation: none;
+	}
+}
+
+.cabin-empty {
+	gap: .25rem;
+	background: linear-gradient(to right, rgb(0 0 0 / .45), transparent 22%), linear-gradient(#6d675e, #938b7f);
+	color: #fffaf0;
+}
+
+.dark .cabin-empty {
+	background: linear-gradient(to right, rgb(0 0 0 / .5), transparent 22%), linear-gradient(#1b1917, #302c28);
+}
+
+.cabin-empty .cabin-note {
+	min-height: 2.7rem;
+	padding: 0 .6rem;
+}
+
+.cabin-404 {
+	rotate: -5deg;
+	font-family: var(--font-caveat), cursive;
+	font-size: 3.25rem;
+	font-weight: 700;
+	line-height: 1;
+}
+
+/* somebody looks behind every door once, then gives up */
+@keyframes cabin-check {
+	45%, 55% {
+		transform: rotateY(-52deg);
+	}
+}
+
+@media (min-width: 48rem) {
+	.cabins {
+		grid-template-columns: 1fr repeat(6, minmax(0, 13rem)) 1fr;
+	}
+
+	/* the wall goes on to both edges of the screen */
+	.cabins::before,
+	.cabins::after {
+		content: '';
+	}
+
+	.cabin::after {
+		width: 8rem;
+	}
+
+	.cabin-vent {
+		width: 5rem;
+		height: 1.4rem;
+	}
+
+	.cabin-room {
+		width: clamp(6.25rem, 11vw, 8.5rem);
+		height: clamp(13rem, 22vw, 17rem);
+	}
+
+	.cabin-sign,
+	.cabin-note {
+		font-size: clamp(1.2rem, 1.9vw, 1.6rem);
+	}
+
+	.cabin-404 {
+		font-size: clamp(3.25rem, 5.5vw, 4.5rem);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cabin-door {
+		transition: none;
+		animation: none;
+	}
+}

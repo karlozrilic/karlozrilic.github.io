@@ -7,6 +7,9 @@ const MIN_MS = 1200;
 const FLY_MS = 700;
 const EASE = 'cubic-bezier(.65, 0, .35, 1)';
 
+// set on a fresh load, inside the app (like from the 404 page) it's still in the address
+const goesToSection = () => Boolean((window as { __pendingHash?: string }).__pendingHash || window.location.hash);
+
 export default function HomeIntro({ ready, onDone }: { ready: boolean, onDone: () => void }) {
     const boxRef = useRef<HTMLDivElement>(null);
     const startedRef = useRef(false);
@@ -25,7 +28,7 @@ export default function HomeIntro({ ready, onDone }: { ready: boolean, onDone: (
         document.documentElement.classList.add('intro-running');
 
         // a reload restores the old scroll position, which leaves the polaroid nowhere to land
-        if (!(window as { __pendingHash?: string }).__pendingHash) {
+        if (!goesToSection()) {
             history.scrollRestoration = 'manual';
             window.scrollTo(0, 0);
         }
@@ -47,10 +50,9 @@ export default function HomeIntro({ ready, onDone }: { ready: boolean, onDone: (
         const box = boxRef.current;
         const target = document.querySelector<HTMLElement>('.hero-polaroid')?.parentElement;
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const pendingHash = (window as { __pendingHash?: string }).__pendingHash;
 
         // the page is going to scroll somewhere else, so there's nowhere to land
-        if (!box || !target || reduceMotion || pendingHash || window.scrollY > 0) {
+        if (!box || !target || reduceMotion || goesToSection() || window.scrollY > 0) {
             // show the real photo now so it's already there while the cover fades
             document.documentElement.classList.remove('intro-running');
             const timer = setTimeout(onDone, reduceMotion ? 0 : FLY_MS);
