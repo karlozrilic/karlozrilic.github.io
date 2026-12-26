@@ -12,14 +12,11 @@ import ImageField, { Thumbnail } from '@/app/src/components/custom/image_field';
 import { fetchCamera, shotDeleted, shotSaved, shotsReordered } from '@/app/src/store/slices/cameraSlice';
 import { AppDispatch, RootState } from '@/app/src/store/store';
 import { Shot } from '@/app/src/types/camera/shot';
+import { MAX_PER_ROW, toRows } from '@/helpers/film';
 import { fileName, isVideoUrl } from '@/helpers/images';
 import { shotSchema } from '@/helpers/schema';
 
 type ShotValues = z.infer<typeof shotSchema>;
-
-const GROUPS = ['Photos', 'Videos'];
-// far more than one group will ever have, so videos always come after photos
-const GROUP_SIZE = 10000;
 
 const load = (dispatch: AppDispatch) => dispatch(fetchCamera({ all: true })).unwrap();
 
@@ -31,7 +28,12 @@ const toValues = (shot: Shot): ShotValues => ({
     show: !!shot.show,
 });
 
-const endOfList = (shots: Shot[]) => ({ order: Math.max(-1, ...shots.map(shot => shot.order)) + 1 });
+// in the last row, or in a new one when that's full
+const endOfList = (shots: Shot[]) => {
+    const row = shots.at(-1)?.row ?? 0;
+    const full = toRows(shots).at(-1)?.length === MAX_PER_ROW;
+    return { row: full ? row + 1 : row, order: Math.max(-1, ...shots.map(shot => shot.order)) + 1 };
+};
 
 function ShotPanel(props: PanelProps<Shot>) {
     const { item } = props;
@@ -86,6 +88,7 @@ function ShotPanel(props: PanelProps<Shot>) {
 export default function CameraEdit({ adminOnly }: { adminOnly?: boolean }) {
     const dispatch = useDispatch<AppDispatch>();
     const shots = useSelector((state: RootState) => state.camera.data);
+    const rows = toRows(shots);
 
     return (
         <EditList
@@ -106,14 +109,14 @@ export default function CameraEdit({ adminOnly }: { adminOnly?: boolean }) {
             })}
             describe={(shot) => ({
                 title: shot.title || (shot.src && fileName(shot.src)),
-                details: [shot.circled && 'Circled', !shot.show && 'Hidden'].filter(Boolean).join(', '),
+                details: [isVideoUrl(shot.src) && 'Video', shot.circled && 'Circled', !shot.show && 'Hidden'].filter(Boolean).join(', '),
             })}
             reorder={{
                 firebaseCollection: 'camera',
-                groups: GROUPS,
-                // the file decides, so a photo dropped under Videos goes back to the end of the photos
-                groupOf: (shot) => Number(isVideoUrl(shot.src)),
-                position: (index, group) => ({ order: group * GROUP_SIZE + index }),
+                groups: rows.length ? [...rows.map((_, index) => `Row ${index + 1}`), 'New row, drag here'] : undefined,
+                groupOf: (shot) => rows.findIndex(row => row.includes(shot)),
+                maxPerGroup: MAX_PER_ROW,
+                position: (order, row) => ({ order, row }),
                 show: (items) => dispatch(shotsReordered(items)),
             }}
             renderPanel={(props) => <ShotPanel {...props} />}

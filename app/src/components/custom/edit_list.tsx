@@ -38,6 +38,8 @@ type EditListProps<T> = {
         // headings to drag between, with the group an item is in
         groups?: string[];
         groupOf?: (item: T) => number;
+        // dropping something in a full one swaps it with what's there
+        maxPerGroup?: number;
         // the fields that store a position
         position: (index: number, group: number) => Partial<T>;
         show: (items: T[]) => void;
@@ -46,6 +48,15 @@ type EditListProps<T> = {
 
 // the headings are in the sorted list too, so what's under one belongs to it
 const GROUP = 'group-';
+
+function splitGroups(order: string[]) {
+    const groups: string[][] = [[]];
+    for (const id of order) {
+        if (id.startsWith(GROUP)) groups.push([]);
+        else groups.at(-1)!.push(id);
+    }
+    return groups;
+}
 
 const listClass = 'flex max-h-64 flex-col gap-1 overflow-y-auto md:max-h-none';
 const groupClass = 'px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground';
@@ -152,24 +163,23 @@ export default function EditList<T extends { id: string }>({
     ]);
     const order = dragOrder ?? savedOrder;
 
-    async function saveOrder(next: string[]) {
+    async function saveOrder(next: string[], moved: string) {
         setDragOrder(null);
         if (!reorder || next.join() === savedOrder.join()) return;
+
+        const full = splitGroups(next).find(ids => ids.length > (reorder.maxPerGroup ?? Infinity));
+        if (full) {
+            const place = full.indexOf(moved);
+            const other = full[place + 1] ?? full[place - 1];
+            next = savedOrder.map(id => id === moved ? other : id === other ? moved : id);
+        }
 
         // the first one is open by default, moving it shouldn't open another
         setSelectedId(activeId);
 
-        let group = 0;
-        let index = 0;
-        const positions: { id: string, fields: Partial<T> }[] = [];
-        for (const id of next) {
-            if (id.startsWith(GROUP)) {
-                group++;
-                index = 0;
-            } else {
-                positions.push({ id, fields: reorder.position(index++, group) });
-            }
-        }
+        const positions = splitGroups(next).flatMap((ids, group) =>
+            ids.map((id, index) => ({ id, fields: reorder.position(index, group) }))
+        );
 
         reorder.show(positions.map(({ id, fields }) => ({ ...saved.find(item => item.id === id)!, ...fields })));
         try {
@@ -246,14 +256,14 @@ export default function EditList<T extends { id: string }>({
                                     key={id}
                                     id={id}
                                     name={describe(item).title}
-                                    onDrop={() => saveOrder(order)}
+                                    onDrop={() => saveOrder(order, id)}
                                     onMove={(step) => {
                                         const from = order.indexOf(id);
                                         const to = from + step;
                                         if (to < 0 || to >= order.length) return;
                                         const next = [...order];
                                         [next[from], next[to]] = [next[to], next[from]];
-                                        saveOrder(next);
+                                        saveOrder(next, id);
                                     }}
                                 >
                                     {renderRow(item)}

@@ -9,6 +9,7 @@ import FilmFrame, { shotName, type FilmShot } from '@/app/src/components/custom/
 import SectionHeading from '@/app/src/components/custom/section_heading';
 import { fetchCamera } from '@/app/src/store/slices/cameraSlice';
 import type { AppDispatch, RootState } from '@/app/src/store/store';
+import { toRows } from '@/helpers/film';
 import { fallbackToDefault, isVideoUrl } from '@/helpers/images';
 import { cn } from '@/lib/utils';
 
@@ -26,22 +27,8 @@ const samples: FilmShot[] = [
     { src: 'https://test-videos.co.uk/vids/jellyfish/mp4/h264/720/Jellyfish_720_10s_1MB.mp4', title: 'Jellyfish', circled: false, note: '' },
 ];
 
-const PHOTOS_PER_STRIP = 4;
-const VIDEOS_PER_STRIP = 2;
-
-// photos and videos are never on the same strip, shots already come with the photos first
-function cutIntoStrips(shots: FilmShot[]) {
-    const videosStart = shots.filter(shot => !isVideoUrl(shot.src)).length;
-    const strips: { start: number, perStrip: number, shots: FilmShot[] }[] = [];
-    for (let start = 0; start < shots.length;) {
-        const isVideo = start >= videosStart;
-        const perStrip = isVideo ? VIDEOS_PER_STRIP : PHOTOS_PER_STRIP;
-        const end = Math.min(start + perStrip, isVideo ? shots.length : videosStart);
-        strips.push({ start, perStrip, shots: shots.slice(start, end) });
-        start = end;
-    }
-    return strips;
-}
+// how many of these would fit across the page. One is as big as two, across the whole page it would be huge
+const sizeOf = (row: FilmShot[]) => Math.max(row.length, 2);
 
 export default function BehindTheCamera() {
     const { trigger } = useWebHaptics();
@@ -55,7 +42,8 @@ export default function BehindTheCamera() {
     // the edit page loads hidden ones into the store too
     const saved = data.filter(shot => shot.show);
     const loading = status === 'idle' || status === 'loading';
-    const shots: FilmShot[] = saved.length || loading ? saved : samples;
+    const rows: FilmShot[][] = toRows<FilmShot & { row?: number }>(saved.length || loading ? saved : samples);
+    const shots = rows.flat();
 
     useEffect(() => {
         if (status === 'idle') dispatch(fetchCamera());
@@ -109,20 +97,24 @@ export default function BehindTheCamera() {
                     </p>
                 </div>
 
-                {cutIntoStrips(shots).map(strip =>
-                    <div key={strip.start} className='film-scroll'>
-                        <ul className='film' style={{ '--frames': strip.shots.length, '--per-strip': strip.perStrip } as React.CSSProperties}>
-                            {strip.shots.map((stripShot, index) =>
-                                <FilmFrame
-                                    key={strip.start + index}
-                                    shot={stripShot}
-                                    number={strip.start + index + 1}
-                                    onOpen={event => openShot(event, strip.start + index)}
-                                />
-                            )}
-                        </ul>
-                    </div>
-                )}
+                {rows.map((row, rowIndex) => {
+                    const start = rows.slice(0, rowIndex).flat().length;
+                    return (
+                        <div key={rowIndex} className='film-scroll'>
+                            <ul className='film' style={{ '--frames': row.length, '--per-strip': sizeOf(row) } as React.CSSProperties}>
+                                {row.map((rowShot, index) =>
+                                    <FilmFrame
+                                        key={index}
+                                        shot={rowShot}
+                                        number={start + index + 1}
+                                        wide={row.every(({ src }) => isVideoUrl(src))}
+                                        onOpen={event => openShot(event, start + index)}
+                                    />
+                                )}
+                            </ul>
+                        </div>
+                    );
+                })}
             </div>
 
             {shot &&

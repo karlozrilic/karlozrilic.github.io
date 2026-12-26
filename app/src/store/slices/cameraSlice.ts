@@ -2,7 +2,6 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { loadFirestore } from '@/lib/load_firestore';
 import { Shot } from '@/app/src/types/camera/shot';
-import { isVideoUrl } from '@/helpers/images';
 
 interface CameraState {
     data: Shot[];
@@ -16,10 +15,7 @@ const initialState: CameraState = {
     error: null,
 };
 
-// photos first, then videos
-const inOrder = (shots: Shot[]) => [...shots].sort((first, second) =>
-    Number(isVideoUrl(first.src)) - Number(isVideoUrl(second.src)) || first.order - second.order
-);
+const inOrder = (shots: Shot[]) => [...shots].sort((first, second) => first.row - second.row || first.order - second.order);
 
 export const fetchCamera = createAsyncThunk<Shot[], { all?: boolean } | void>('camera/fetchCamera', async (params) => {
     const { db, collection, getDocs } = await loadFirestore();
@@ -27,6 +23,8 @@ export const fetchCamera = createAsyncThunk<Shot[], { all?: boolean } | void>('c
     try {
         const snapshot = await getDocs(collection(db, 'camera'));
         return snapshot.docs.filter(doc => all || doc.data().show === true).map(doc => ({
+            // the first ones were saved without it
+            row: 0,
             ...doc.data(),
             updated: doc.data().updated?.toDate().toISOString(),
             id: doc.id,

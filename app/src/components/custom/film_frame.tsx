@@ -10,14 +10,16 @@ export type FilmShot = Pick<Shot, 'src' | 'title' | 'circled' | 'note'>;
 export const shotName = ({ src, title }: FilmShot, number: number) => title || `${isVideoUrl(src) ? 'Video' : 'Photo'} ${number}`;
 
 // one frame on a strip of film, has to be inside .film. Without onOpen it's only for looking at
-export default function FilmFrame({ shot, number, onOpen }: {
+export default function FilmFrame({ shot, number, wide = isVideoUrl(shot.src), onOpen }: {
     shot: FilmShot;
     number?: number;
+    // shaped like a video. All frames in a row have to be the same
+    wide?: boolean;
     onOpen?: React.MouseEventHandler<HTMLButtonElement>;
 }) {
     const videoRef = useRef<HTMLVideoElement>(null);
     const isVideo = isVideoUrl(shot.src);
-    const className = `film-picture ${isVideo ? 'aspect-video' : 'aspect-[3/2]'}`;
+    const className = `film-picture ${wide ? 'aspect-video' : 'aspect-[3/2]'}`;
 
     const picture = isVideo ?
         <>
@@ -63,7 +65,7 @@ export default function FilmFrame({ shot, number, onOpen }: {
             </span>
             {shot.circled &&
                 <>
-                    {/* videos are wider than photos, so the circle stretches */}
+                    {/* not all frames have the same shape, so the circle stretches */}
                     <svg className='film-circle' viewBox='0 0 300 200' preserveAspectRatio='none' fill='none' aria-hidden='true'>
                         <path pathLength='1' d='M 52 26 C 120 -14, 262 -14, 296 58 C 324 132, 236 212, 138 208 C 40 206, -18 152, 2 82 C 18 36, 84 -2, 186 0' />
                     </svg>
