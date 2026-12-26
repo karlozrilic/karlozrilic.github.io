@@ -28,6 +28,14 @@ export const projectSchema = z.object({
     show: z.boolean(),
 });
 
+export const shotSchema = z.object({
+    src: z.string().min(1, 'Pick a photo or a video'),
+    title: z.string().trim().max(40, 'Keep it under 40 characters'),
+    circled: z.boolean(),
+    note: z.string().trim().max(25, 'Keep it under 25 characters, or it won\'t fit'),
+    show: z.boolean(),
+});
+
 export const technologySchema = z.object({
     name: z.string().trim().min(1, 'Name is required'),
     image: z.string().min(1, 'Icon is required'),

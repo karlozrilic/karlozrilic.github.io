@@ -1,0 +1,185 @@
+/* strips of film in "Behind the camera", you can see the page through the holes */
+.film-scroll {
+	margin-inline: -1.5rem;
+	/* the note needs the room below, or the strip scrolls up and down too */
+	padding: 1.25rem 1.5rem 3.75rem;
+	overflow-x: auto;
+	scroll-snap-type: x proximity;
+	scroll-padding-inline: 1.5rem;
+	scrollbar-width: none;
+}
+
+.film {
+	--film: #1d1917;
+	display: flex;
+	width: max-content;
+	background: var(--film);
+	box-shadow: 0 .75rem 1.5rem -.5rem rgb(0 0 0 / .35);
+}
+
+.dark .film {
+	--film: #2a2420;
+}
+
+.film-scroll:nth-of-type(odd) .film { rotate: -.35deg; }
+.film-scroll:nth-of-type(even) .film { rotate: .45deg; }
+
+.film-frame {
+	position: relative;
+	width: min(74vw, 22rem);
+	padding: 1.5rem .3rem 2.75rem;
+	scroll-snap-align: start;
+}
+
+/* 8 holes for each frame, like on real film */
+.film-frame::before,
+.film-frame::after {
+	--hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 12' preserveAspectRatio='none'%3E%3Crect x='11' width='18' height='12' rx='2.5'/%3E%3C/svg%3E");
+	content: '';
+	position: absolute;
+	inset-inline: 0;
+	height: .7rem;
+	background: var(--background);
+	mask: var(--hole) 0 0 / 12.5% 100% repeat-x;
+}
+
+.film-frame::before { top: .4rem; }
+.film-frame::after { bottom: 1.65rem; }
+
+.film-picture {
+	position: relative;
+	display: block;
+	width: 100%;
+	overflow: hidden;
+	border-radius: .15rem;
+	background: #0e0c0b;
+	outline-offset: .2rem;
+}
+
+.film-picture:focus-visible {
+	outline: 3px solid var(--brand);
+}
+
+.film-picture > :is(img, video) {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transition: scale .6s cubic-bezier(.16, 1, .3, 1);
+}
+
+.film-play {
+	position: absolute;
+	inset: 0;
+	margin: auto;
+	display: grid;
+	place-items: center;
+	width: 3.75rem;
+	height: 3.75rem;
+	padding-left: .2rem;
+	border-radius: 50%;
+	background: var(--brand);
+	color: #1d1917;
+	font-size: 1.25rem;
+	transition: opacity .3s;
+}
+
+@media (hover: hover) {
+	.film-picture:hover > :is(img, video) { scale: 1.04; }
+	.film-picture:hover > .film-play { opacity: 0; }
+}
+
+/* the small print on the edge of the film */
+.film-edge {
+	position: absolute;
+	inset-inline: .75rem;
+	bottom: .3rem;
+	display: flex;
+	justify-content: space-between;
+	gap: 1rem;
+	color: #f0a63c;
+	font-size: .75rem;
+	line-height: 1.1rem;
+	font-variant-numeric: tabular-nums;
+}
+
+/* orange pencil */
+.film-circle {
+	position: absolute;
+	z-index: 1;
+	top: 1.1rem;
+	left: 0;
+	width: 100%;
+	height: calc(100% - 3.5rem);
+	overflow: visible;
+	pointer-events: none;
+	stroke: var(--brand);
+	stroke-width: 5;
+	stroke-linecap: round;
+	stroke-dasharray: 1;
+	transition: stroke-dashoffset .9s cubic-bezier(.45, 0, .2, 1) .7s;
+}
+
+.film-note {
+	position: absolute;
+	z-index: 1;
+	right: .5rem;
+	top: calc(100% - .2rem);
+	rotate: -5deg;
+	transform-origin: top right;
+	color: #c26a00;
+	font-size: 1.9rem;
+	font-weight: 600;
+	line-height: .9;
+	text-align: right;
+	transition: opacity .3s 1.5s;
+	pointer-events: none;
+}
+
+.dark .film-note { color: var(--brand); }
+
+/* drawn once you scroll to the section */
+.fade-in:not(.visible) .film-circle { stroke-dashoffset: 1; }
+.fade-in:not(.visible) .film-note { opacity: 0; }
+
+/* one frame on the edit page, with room for the note */
+.film-preview {
+	--frames: 1;
+	--per-strip: 1;
+	max-width: 26rem;
+	margin-bottom: 3.5rem;
+}
+
+@media (width >= 48rem) {
+	.film-scroll {
+		margin-inline: 0;
+		padding: 1.75rem 0;
+		overflow: visible;
+	}
+
+	.film {
+		width: calc(var(--frames) / var(--per-strip) * 100%);
+	}
+
+	.film-frame {
+		flex: 1;
+		width: auto;
+	}
+
+	/* these are twice as wide, so they need twice the holes */
+	.film-frame:has(video)::before,
+	.film-frame:has(video)::after {
+		mask-size: 6.25% 100%;
+	}
+
+	.film-scroll .film-frame:has(video) .film-circle {
+		stroke-width: 3;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.film-circle,
+	.film-note,
+	.film-picture > * {
+		transition: none;
+	}
+}

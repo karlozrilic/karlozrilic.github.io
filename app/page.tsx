@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/useAuth';
 import Hero from '@/app/src/sections/hero';
 import AboutMe from '@/app/src/sections/about_me';
 import Projects from '@/app/src/sections/projects';
+import AdminOnlyCamera from '@/app/src/sections/admin_only_camera';
 import Contact from '@/app/src/sections/contact';
 import Experience from '@/app/src/sections/experience';
 import HomeIntro from '@/app/src/sections/home_intro';
@@ -79,6 +80,7 @@ export default function Home() {
                 <Experience />
                 <Technologies />
                 <Projects />
+                <AdminOnlyCamera />
                 <Contact />
             </main>
             <Footer />

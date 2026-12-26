@@ -122,6 +122,7 @@ export default function Header() {
 				<Link href='/#experience' onClick={closeDrawerHandler}>Experience</Link>
 				<Link href='/#technologies' onClick={closeDrawerHandler}>Technologies</Link>
 				<Link href='/#projects' onClick={closeDrawerHandler}>Projects</Link>
+				{user && <Link href='/#camera' onClick={closeDrawerHandler}>Camera</Link>}
 				<Link href='/#contact' onClick={closeDrawerHandler}>Contact</Link>
 			</>
 		);

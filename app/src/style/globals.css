@@ -14,6 +14,7 @@
 @import "./components/globe.css";
 @import "./components/loading.css";
 @import "./components/not_found.css";
+@import "./components/camera.css";
 
 @custom-variant dark (&:is(.dark *));
 

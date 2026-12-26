@@ -8,21 +8,28 @@ import { Field, FieldError, FieldLabel } from '@/app/src/components/ui/field';
 import { Popover, PopoverContent, PopoverTrigger } from '@/app/src/components/ui/popover';
 import { Spinner } from '@/app/src/components/ui/spinner';
 import type { FormFieldProps } from '@/app/src/components/custom/form_fields';
-import { fallbackToDefault } from '@/helpers/images';
+import { fallbackToDefault, fileName, isVideoUrl } from '@/helpers/images';
+import { useUnsavedWarning } from '@/hooks/useUnsavedWarning';
 import { listImages, uploadImage, type ImageFolder } from '@/lib/upload_image';
 import { cn } from '@/lib/utils';
 
-const imageName = (image: string) => decodeURIComponent(image.split('/').pop()!);
+const IMAGES = '.svg,.png,.jpg,.jpeg,.webp,.gif,.avif';
+// the camera folder also has videos
+const PHOTOS_AND_VIDEOS = '.jpg,.jpeg,.png,.webp,.avif,.mp4,.webm';
 
 // same background in both themes: the technology icons are white, the project logos are made for a light one
 export function Thumbnail({ src, folder, className }: { src: string, folder: ImageFolder, className?: string }) {
     return (
         <span className={cn(
             'flex shrink-0 items-center justify-center rounded p-1',
-            folder === 'icons' ? 'bg-neutral-800' : 'bg-neutral-100 dark:bg-neutral-200',
+            folder !== 'projects' ? 'bg-neutral-800' : 'bg-neutral-100 dark:bg-neutral-200',
             className
         )}>
-            <img key={src} src={src} alt='' loading='lazy' onError={fallbackToDefault} className='size-full object-contain' />
+            {isVideoUrl(src) ?
+                <video key={src} src={src} muted playsInline preload='metadata' className='size-full object-contain' />
+            :
+                <img key={src} src={src} alt='' loading='lazy' onError={fallbackToDefault} className='size-full object-contain' />
+            }
         </span>
     );
 }
@@ -32,6 +39,9 @@ export default function ImageField<V extends FieldValues>({ control, name, id, l
 }) {
     const [open, setOpen] = useState(false);
     const [uploading, setUploading] = useState(false);
+    // only videos have it, images are done right away
+    const [percent, setPercent] = useState<number | null>(null);
+    useUnsavedWarning(uploading);
     // null until they're loaded
     const [images, setImages] = useState<string[] | null>(null);
     const [failed, setFailed] = useState(false);
@@ -51,15 +61,18 @@ export default function ImageField<V extends FieldValues>({ control, name, id, l
     async function upload(file: File, onChange: (image: string) => void) {
         setUploading(true);
         try {
-            onChange(await uploadImage(file, folder));
+            onChange(await uploadImage(file, folder, setPercent));
             setOpen(false);
         } catch (error) {
             console.error(error);
             toast.error(`Couldn't upload: ${error instanceof Error ? error.message : error}`);
         } finally {
             setUploading(false);
+            setPercent(null);
         }
     }
+
+    const uploadText = percent === null ? 'Uploading' : `Uploading ${percent}%`;
 
     return (
         <Controller
@@ -87,7 +100,9 @@ export default function ImageField<V extends FieldValues>({ control, name, id, l
                                     aria-invalid={fieldState.invalid}
                                 >
                                     {value && <Thumbnail folder={folder} src={value} className='h-6 w-9' />}
-                                    <span className='truncate'>{value ? imageName(value) : 'Pick an image'}</span>
+                                    <span className='truncate'>
+                                        {uploading ? uploadText : value ? fileName(value) : folder === 'camera' ? 'Pick a photo or video' : 'Pick an image'}
+                                    </span>
                                     <ChevronsUpDown className='ml-auto text-muted-foreground' />
                                 </Button>
                             </PopoverTrigger>
@@ -109,7 +124,7 @@ export default function ImageField<V extends FieldValues>({ control, name, id, l
                                             )}
                                         >
                                             <Thumbnail folder={folder} src={image} className='h-12 w-full' />
-                                            <span className='w-full truncate'>{imageName(image)}</span>
+                                            <span className='w-full truncate'>{fileName(image)}</span>
                                         </button>
                                     )}
                                 </div>
@@ -123,7 +138,7 @@ export default function ImageField<V extends FieldValues>({ control, name, id, l
                                 <input
                                     ref={fileRef}
                                     type='file'
-                                    accept='.svg,.png,.jpg,.jpeg,.webp,.gif,.avif'
+                                    accept={folder === 'camera' ? PHOTOS_AND_VIDEOS : IMAGES}
                                     hidden
                                     onChange={(event) => {
                                         const file = event.target.files?.[0];
@@ -141,7 +156,7 @@ export default function ImageField<V extends FieldValues>({ control, name, id, l
                                     onClick={() => fileRef.current?.click()}
                                 >
                                     {uploading ? <Spinner /> : <Upload />}
-                                    Upload
+                                    {uploading ? uploadText : 'Upload'}
                                 </Button>
                             </PopoverContent>
                         </Popover>

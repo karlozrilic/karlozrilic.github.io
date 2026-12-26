@@ -41,7 +41,7 @@ import PublishSites from '@/app/src/layout_components/publish_sites';
  
 const sections = [
     { label: 'CV', preview: '/admin/cv', edit: '/admin/cv' },
-    ...[['About me', 'about-me'], ['Experience', 'experience'], ['Technologies', 'technologies'], ['Projects', 'projects']].map(([label, path]) => ({
+    ...[['About me', 'about-me'], ['Experience', 'experience'], ['Technologies', 'technologies'], ['Projects', 'projects'], ['Camera', 'camera']].map(([label, path]) => ({
         label,
         preview: `/admin/portfolio/${path}`,
         edit: `/admin/portfolio/${path}/edit`,

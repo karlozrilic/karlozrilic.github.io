@@ -1,4 +1,5 @@
 import AboutMeEdit from "@/app/src/pages/about_me_edit";
+import CameraEdit from "@/app/src/pages/camera_edit";
 import ExperienceEdit from "@/app/src/pages/experience_edit";
 import ProjectsEdit from "@/app/src/pages/projects_edit";
 import TechnologiesEdit from "@/app/src/pages/technologies_edit";
@@ -9,6 +10,7 @@ export function generateStaticParams() {
         { product: 'portfolio', section: 'experience' },
         { product: 'portfolio', section: 'technologies' },
         { product: 'portfolio', section: 'projects' },
+        { product: 'portfolio', section: 'camera' },
         { product: 'banana', section: '' },
         { product: 'imposter', section: '' },
     ];
@@ -38,6 +40,9 @@ export default async function Page({
                 case 'projects':
                     // stored without the extension, and the same logo can be there as svg and png
                     page = <ProjectsEdit adminOnly={true} />;
+                    break;
+                case 'camera':
+                    page = <CameraEdit adminOnly={true} />;
                     break;
                 default:
                     break;
