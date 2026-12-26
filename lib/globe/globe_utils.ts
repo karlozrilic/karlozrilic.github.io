@@ -242,7 +242,7 @@ function decodeGeometry(
     translate: [number, number],
 ): Ring[] {
     const decodeRing = (arcIndices: number[]): Ring =>
-        arcIndices.flatMap(i => decodeArc(i, arcs)).map(pt => dequantize(pt, scale, translate));
+        arcIndices.flatMap(arcIndex => decodeArc(arcIndex, arcs)).map(pt => dequantize(pt, scale, translate));
 
     if (geometry.type === "Polygon") return geometry.arcs.map(ring => decodeRing(ring));
     return geometry.arcs.flatMap(polygon => polygon.map(ring => decodeRing(ring)));
@@ -351,17 +351,17 @@ export function hitTestCountry(lat: number, lng: number, features: GeoFeature[])
             if (ringLen < 3) continue;
             ensureVecBufs(ringLen);
 
-            for (let k = 0; k < ringLen; k++) {
-                const vertPolar = (90 - ring[k][1]) * DEG_TO_RAD;
-                const vertAzimuth = (ring[k][0] + 180) * DEG_TO_RAD;
+            for (let i = 0; i < ringLen; i++) {
+                const vertPolar = (90 - ring[i][1]) * DEG_TO_RAD;
+                const vertAzimuth = (ring[i][0] + 180) * DEG_TO_RAD;
                 const sinPolar = Math.sin(vertPolar), cosPolar = Math.cos(vertPolar);
-                _vx[k] = -sinPolar * Math.cos(vertAzimuth);
-                _vy[k] = cosPolar;
-                _vz[k] = sinPolar * Math.sin(vertAzimuth);
+                _vx[i] = -sinPolar * Math.cos(vertAzimuth);
+                _vy[i] = cosPolar;
+                _vz[i] = sinPolar * Math.sin(vertAzimuth);
             }
 
-            for (let i = 0, j = ringLen - 1; i < ringLen; j = i++) {
-                const prevX = _vx[j], prevY = _vy[j], prevZ = _vz[j];
+            for (let i = 0, previous = ringLen - 1; i < ringLen; previous = i++) {
+                const prevX = _vx[previous], prevY = _vy[previous], prevZ = _vz[previous];
                 const currX = _vx[i], currY = _vy[i], currZ = _vz[i];
                 const dotEdgeA = planeNormX * prevX + planeNormY * prevY;
                 const dotEdgeB = planeNormX * currX + planeNormY * currY;

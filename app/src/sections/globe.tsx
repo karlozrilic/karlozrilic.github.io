@@ -114,15 +114,15 @@ export default function VisitorGlobe({
     useEffect(() => {
         let firstPaintDone = false;
         const worker = new Worker(new URL('@/lib/globe/render.worker.ts', import.meta.url));
-        worker.onmessage = (e: MessageEvent<{
+        worker.onmessage = (event: MessageEvent<{
             type: string; pins: PinPosition[];
             rotY: number; rotX: number; effectiveRadius: number;
             zoom: number; spinAngle: number; solarText?: string;
         }>) => {
-            if (e.data.type === 'debug') { console.log('[globe worker]', (e.data as unknown as { msg: string }).msg); return; }
-            if (e.data.type === 'pins') {
+            if (event.data.type === 'debug') { console.log('[globe worker]', (event.data as unknown as { msg: string }).msg); return; }
+            if (event.data.type === 'pins') {
                 if (!firstPaintDone) { firstPaintDone = true; setFirstFrameReady(true); }
-                const { pins, rotY, rotX, effectiveRadius, zoom, spinAngle, solarText } = e.data;
+                const { pins, rotY, rotX, effectiveRadius, zoom, spinAngle, solarText } = event.data;
                 pinPositionsRef.current = pins;
                 // Sync worker-computed animation state so click handlers use the exact
                 // rotation from the frame the user is looking at.
@@ -170,12 +170,12 @@ export default function VisitorGlobe({
         const applyFallback = () => setInitialCenter({ lat: 0, lng: timezoneLng });
 
         fetch('https://ipwho.is/', { signal: controller.signal })
-            .then(r => r.json())
+            .then(response => response.json())
             .then(data => {
                 if (data.success && data.latitude && data.longitude) {
                     const code: string = data.country_code ?? '';
                     const flagEmoji = code.length === 2
-                        ? [...code.toUpperCase()].map(c => String.fromCodePoint(c.charCodeAt(0) + 127397)).join('')
+                        ? [...code.toUpperCase()].map(letter => String.fromCodePoint(letter.charCodeAt(0) + 127397)).join('')
                         : (data.flag?.emoji ?? '📍');
                     setUserLocation({
                         lat: data.latitude,
@@ -207,9 +207,9 @@ export default function VisitorGlobe({
     const enrichedVisitors = useMemo<Visitor[]>(() => {
         if (!userLocation) return visitors;
         const userCity = userLocation.city.toLowerCase().trim();
-        const matchIdx = visitors.findIndex(v => v.city.toLowerCase().trim() === userCity);
+        const matchIdx = visitors.findIndex(visitor => visitor.city.toLowerCase().trim() === userCity);
         if (matchIdx >= 0) {
-            return visitors.map((v, i) => (i === matchIdx ? { ...v, isUser: true } : v));
+            return visitors.map((visitor, index) => (index === matchIdx ? { ...visitor, isUser: true } : visitor));
         }
         return [
             { city: userLocation.city, flag: userLocation.flag, country: userLocation.country,
@@ -359,8 +359,8 @@ export default function VisitorGlobe({
         return isInsideGlobe(mx, my, canvasWidth / 2, canvasHeight / 2, baseRadius * animRef.current.zoom);
     }, [canvasWidth, canvasHeight, baseRadius]);
 
-    const updateZoomLabel = useCallback((z: number) => {
-        setZoomLabel(z.toFixed(1) + '×');
+    const updateZoomLabel = useCallback((zoom: number) => {
+        setZoomLabel(zoom.toFixed(1) + '×');
     }, []);
 
     const handleGlobeClick = useCallback((mx: number, my: number) => {
@@ -374,18 +374,18 @@ export default function VisitorGlobe({
         setSelectedFeatureIdx(prev => prev === clickedIdx ? -1 : clickedIdx);
     }, [geoFeatures]);
 
-    const handleMouseDown = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
-        const [mx, my] = clientToCanvas(e.clientX, e.clientY);
+    const handleMouseDown = useCallback((event: React.MouseEvent<HTMLCanvasElement>) => {
+        const [mx, my] = clientToCanvas(event.clientX, event.clientY);
         if (!checkInsideGlobe(mx, my)) return;
         draggingRef.current = true;
         animRef.current.flyState = null;
         lastMouseRef.current = { x: mx, y: my };
         mouseDownPosRef.current = { x: mx, y: my };
-        e.preventDefault();
+        event.preventDefault();
     }, [clientToCanvas, checkInsideGlobe]);
 
-    const handleMouseMove = useCallback((e: MouseEvent) => {
-        const [mx, my] = clientToCanvas(e.clientX, e.clientY);
+    const handleMouseMove = useCallback((event: MouseEvent) => {
+        const [mx, my] = clientToCanvas(event.clientX, event.clientY);
 
         if (draggingRef.current) {
             const sens = getDragSensitivity(Math.min(canvasWidth, canvasHeight), animRef.current.zoom);
@@ -408,57 +408,57 @@ export default function VisitorGlobe({
         }
     }, [clientToCanvas, canvasWidth, canvasHeight]);
 
-    const handleMouseUp = useCallback((e: MouseEvent) => {
+    const handleMouseUp = useCallback((event: MouseEvent) => {
         if (!draggingRef.current) return;
         draggingRef.current = false;
-        const [mx, my] = clientToCanvas(e.clientX, e.clientY);
+        const [mx, my] = clientToCanvas(event.clientX, event.clientY);
         const dx = mx - mouseDownPosRef.current.x;
         const dy = my - mouseDownPosRef.current.y;
         if (dx * dx + dy * dy < 36) handleGlobeClick(mx, my); // < 6px movement = click
     }, [clientToCanvas, handleGlobeClick]);
 
-    const handleWheel = useCallback((e: WheelEvent) => {
-        const [mx, my] = clientToCanvas(e.clientX, e.clientY);
+    const handleWheel = useCallback((event: WheelEvent) => {
+        const [mx, my] = clientToCanvas(event.clientX, event.clientY);
         if (!checkInsideGlobe(mx, my)) return;
-        e.preventDefault();
-        e.stopPropagation();
-        const next = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, animRef.current.targetZoom * Math.exp(-e.deltaY * 0.001)));
+        event.preventDefault();
+        event.stopPropagation();
+        const next = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, animRef.current.targetZoom * Math.exp(-event.deltaY * 0.001)));
         animRef.current.targetZoom = next;
         updateZoomLabel(next);
     }, [clientToCanvas, checkInsideGlobe, updateZoomLabel]);
 
-    const handleTouchStart = useCallback((e: React.TouchEvent<HTMLCanvasElement>) => {
-        const [mx, my] = clientToCanvas(e.touches[0].clientX, e.touches[0].clientY);
-        if (e.touches.length === 1 && !checkInsideGlobe(mx, my)) return;
-        e.preventDefault();
+    const handleTouchStart = useCallback((event: React.TouchEvent<HTMLCanvasElement>) => {
+        const [mx, my] = clientToCanvas(event.touches[0].clientX, event.touches[0].clientY);
+        if (event.touches.length === 1 && !checkInsideGlobe(mx, my)) return;
+        event.preventDefault();
         draggingRef.current = true;
         animRef.current.flyState = null;
-        if (e.touches.length === 1) {
-            lastTouchRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, pinchDist: 0 };
-        } else if (e.touches.length === 2) {
-            const dx = e.touches[0].clientX - e.touches[1].clientX;
-            const dy = e.touches[0].clientY - e.touches[1].clientY;
+        if (event.touches.length === 1) {
+            lastTouchRef.current = { x: event.touches[0].clientX, y: event.touches[0].clientY, pinchDist: 0 };
+        } else if (event.touches.length === 2) {
+            const dx = event.touches[0].clientX - event.touches[1].clientX;
+            const dy = event.touches[0].clientY - event.touches[1].clientY;
             lastTouchRef.current.pinchDist = Math.sqrt(dx * dx + dy * dy);
         }
     }, [clientToCanvas, checkInsideGlobe]);
 
-    const handleTouchMove = useCallback((e: TouchEvent) => {
+    const handleTouchMove = useCallback((event: TouchEvent) => {
         if (!draggingRef.current) return;
-        if (e.touches.length === 1) {
+        if (event.touches.length === 1) {
             const rect = canvasRef.current!.getBoundingClientRect();
             const scaleX = canvasWidth / rect.width;
             const scaleY = canvasHeight / rect.height;
-            const dmx = (e.touches[0].clientX - lastTouchRef.current.x) * scaleX;
-            const dmy = (e.touches[0].clientY - lastTouchRef.current.y) * scaleY;
+            const dmx = (event.touches[0].clientX - lastTouchRef.current.x) * scaleX;
+            const dmy = (event.touches[0].clientY - lastTouchRef.current.y) * scaleY;
             const sens = getDragSensitivity(Math.min(canvasWidth, canvasHeight), animRef.current.zoom);
             animRef.current.userOffsetY += dmx * sens;
             animRef.current.rotX += dmy * sens;
             animRef.current.rotX = Math.max(-1.3, Math.min(1.3, animRef.current.rotX));
-            lastTouchRef.current.x = e.touches[0].clientX;
-            lastTouchRef.current.y = e.touches[0].clientY;
-        } else if (e.touches.length === 2) {
-            const dx = e.touches[0].clientX - e.touches[1].clientX;
-            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            lastTouchRef.current.x = event.touches[0].clientX;
+            lastTouchRef.current.y = event.touches[0].clientY;
+        } else if (event.touches.length === 2) {
+            const dx = event.touches[0].clientX - event.touches[1].clientX;
+            const dy = event.touches[0].clientY - event.touches[1].clientY;
             const dist = Math.sqrt(dx * dx + dy * dy);
             const next = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, animRef.current.targetZoom * (dist / lastTouchRef.current.pinchDist)));
             animRef.current.targetZoom = next;
@@ -556,14 +556,14 @@ export default function VisitorGlobe({
         });
     }, []);
 
-    const totalVisits = enrichedVisitors.reduce((sum, v) => sum + v.count, 0);
-    const totalCountries = new Set(enrichedVisitors.map(v => v.country)).size;
-    const liveCount = enrichedVisitors.filter(v => v.live).length;
+    const totalVisits = enrichedVisitors.reduce((sum, visitor) => sum + visitor.count, 0);
+    const totalCountries = new Set(enrichedVisitors.map(visitor => visitor.country)).size;
+    const liveCount = enrichedVisitors.filter(visitor => visitor.live).length;
 
     // User chip always first so it's never pushed off by maxChips
     const displayVisitors = useMemo(() => {
-        const userV = enrichedVisitors.find(v => v.isUser);
-        const rest = enrichedVisitors.filter(v => !v.isUser);
+        const userV = enrichedVisitors.find(visitor => visitor.isUser);
+        const rest = enrichedVisitors.filter(visitor => !visitor.isUser);
         return userV ? [userV, ...rest].slice(0, maxChips) : enrichedVisitors.slice(0, maxChips);
     }, [enrichedVisitors, maxChips]);
 

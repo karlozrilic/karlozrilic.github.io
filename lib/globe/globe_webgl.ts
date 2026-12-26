@@ -293,11 +293,11 @@ export function resizeWebGL(state: WebGLGlobeState, width: number, height: numbe
 // Alpha=1 for land, alpha=0 for ocean. Sampled as .a in SPHERE_FRAG.
 export function uploadLandTexture(state: WebGLGlobeState, features: GeoFeature[]): void {
     const { gl } = state;
-    const W = 4096, H = 2048;
-    const offscreen = new OffscreenCanvas(W, H);
+    const textureWidth = 4096, textureHeight = 2048;
+    const offscreen = new OffscreenCanvas(textureWidth, textureHeight);
     const ctx = offscreen.getContext('2d');
     if (!ctx) { console.error('[globe] land texture: no 2D ctx'); return; }
-    ctx.clearRect(0, 0, W, H);
+    ctx.clearRect(0, 0, textureWidth, textureHeight);
     ctx.fillStyle = '#fff';
 
     for (const feature of features) {
@@ -321,18 +321,18 @@ export function uploadLandTexture(state: WebGLGlobeState, features: GeoFeature[]
             if (maxNL - minNL > 300) {
                 let latSum = 0;
                 for (const pt of ring) latSum += pt[1];
-                poleY = latSum / ring.length < 0 ? H : 0;
+                poleY = latSum / ring.length < 0 ? textureHeight : 0;
             }
 
-            // Draw 3× (dx = 0, +W, -W) so antimeridian rings fill both sides
-            for (const dx of [0, W, -W]) {
-                path.moveTo((nLngs[0] + 180) / 360 * W + dx, (90 - ring[0][1]) / 180 * H);
+            // Draw 3× (dx = 0, +width, -width) so antimeridian rings fill both sides
+            for (const dx of [0, textureWidth, -textureWidth]) {
+                path.moveTo((nLngs[0] + 180) / 360 * textureWidth + dx, (90 - ring[0][1]) / 180 * textureHeight);
                 for (let i = 1; i < ring.length; i++) {
-                    path.lineTo((nLngs[i] + 180) / 360 * W + dx, (90 - ring[i][1]) / 180 * H);
+                    path.lineTo((nLngs[i] + 180) / 360 * textureWidth + dx, (90 - ring[i][1]) / 180 * textureHeight);
                 }
                 if (poleY >= 0) {
-                    path.lineTo((maxNL + 180) / 360 * W + dx, poleY);
-                    path.lineTo((minNL + 180) / 360 * W + dx, poleY);
+                    path.lineTo((maxNL + 180) / 360 * textureWidth + dx, poleY);
+                    path.lineTo((minNL + 180) / 360 * textureWidth + dx, poleY);
                 }
                 path.closePath();
             }
@@ -340,10 +340,10 @@ export function uploadLandTexture(state: WebGLGlobeState, features: GeoFeature[]
         ctx.fill(path);
     }
 
-    const imgData = ctx.getImageData(0, 0, W, H);
+    const imgData = ctx.getImageData(0, 0, textureWidth, textureHeight);
     let landPx = 0;
     for (let i = 3; i < imgData.data.length; i += 4) if (imgData.data[i]) landPx++;
-    try { (self as unknown as { postMessage: (m: unknown) => void }).postMessage({ type: 'debug', msg: `land texture: ${features.length} features, ${landPx} land px` }); } catch {}
+    try { (self as unknown as { postMessage: (message: unknown) => void }).postMessage({ type: 'debug', msg: `land texture: ${features.length} features, ${landPx} land px` }); } catch {}
 
     if (state.landTex) gl.deleteTexture(state.landTex);
     const tex = gl.createTexture()!;
@@ -366,10 +366,10 @@ export function uploadBorderData(state: WebGLGlobeState, features: PrecomputedFe
         for (const { vecs } of feat.rings) {
             const vertexCount = vecs.length / 3;
             for (let i = 0; i < vertexCount; i++) {
-                const j = (i + 1) % vertexCount;
-                const iBase = i * 3, jBase = j * 3;
+                const nextVertex = (i + 1) % vertexCount;
+                const iBase = i * 3, nextBase = nextVertex * 3;
                 segs.push(vecs[iBase], vecs[iBase + 1], vecs[iBase + 2]);
-                segs.push(vecs[jBase], vecs[jBase + 1], vecs[jBase + 2]);
+                segs.push(vecs[nextBase], vecs[nextBase + 1], vecs[nextBase + 2]);
             }
         }
     }

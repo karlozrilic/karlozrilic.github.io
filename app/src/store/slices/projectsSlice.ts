@@ -80,7 +80,7 @@ const projectsSlice = createSlice({
     reducers: {
         projectSaved(state, action: PayloadAction<Project>) {
             state.data = [...state.data.filter(project => project.id !== action.payload.id), action.payload]
-                .sort((a, b) => a.order_no - b.order_no);
+                .sort((first, second) => first.order_no - second.order_no);
         },
         projectsChanged(state, action: PayloadAction<Project[]>) {
             state.data = action.payload;

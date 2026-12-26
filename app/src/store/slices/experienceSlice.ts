@@ -167,7 +167,7 @@ const experiencesSlice = createSlice({
         // updates one entry without a refetch, which would cover the editor with the loading screen
         experienceSaved(state, action: PayloadAction<Experience>) {
             state.data = [...state.data.filter(experience => experience.id !== action.payload.id), action.payload]
-                .sort((a, b) => b.start_date.localeCompare(a.start_date));
+                .sort((first, second) => second.start_date.localeCompare(first.start_date));
         },
         experienceDeleted(state, action: PayloadAction<string>) {
             state.data = state.data.filter(experience => experience.id !== action.payload);

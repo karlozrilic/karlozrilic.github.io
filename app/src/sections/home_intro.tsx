@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Polaroid from '@/app/src/components/custom/polaroid';
 
-const captions = ['developing...', 'shaking it a bit', 'almost there'];
 const MIN_MS = 1200;
 const FLY_MS = 700;
 const EASE = 'cubic-bezier(.65, 0, .35, 1)';
@@ -13,7 +12,6 @@ const goesToSection = () => Boolean((window as { __pendingHash?: string }).__pen
 export default function HomeIntro({ ready, onDone }: { ready: boolean, onDone: () => void }) {
     const boxRef = useRef<HTMLDivElement>(null);
     const startedRef = useRef(false);
-    const [step, setStep] = useState(0);
     const [minPassed, setMinPassed] = useState(false);
     const [leaving, setLeaving] = useState(false);
     const [flying, setFlying] = useState(false);
@@ -34,10 +32,8 @@ export default function HomeIntro({ ready, onDone }: { ready: boolean, onDone: (
         }
 
         const minTimer = setTimeout(() => setMinPassed(true), MIN_MS);
-        const captionTimer = setInterval(() => setStep(s => (s + 1) % captions.length), 500);
         return () => {
             clearTimeout(minTimer);
-            clearInterval(captionTimer);
             document.documentElement.classList.remove('intro-running', 'intro-landing');
         };
     }, []);
@@ -88,8 +84,6 @@ export default function HomeIntro({ ready, onDone }: { ready: boolean, onDone: (
         };
     }, [ready, minPassed, onDone]);
 
-    const shaking = !leaving && step === 1;
-
     return (
         <>
             <div
@@ -107,8 +101,8 @@ export default function HomeIntro({ ready, onDone }: { ready: boolean, onDone: (
                 aria-hidden='true'
             >
                 <Polaroid
-                    caption={flying ? 'Šibenik, Croatia' : captions[step]}
-                    className={`loading-polaroid w-full transition-[rotate] ${flying ? 'rotate-3' : '-rotate-3'} ${shaking ? 'is-shaking' : ''}`}
+                    caption={flying ? 'Šibenik, Croatia' : 'developing...'}
+                    className={`loading-polaroid w-full transition-[rotate] ${flying ? 'rotate-3' : '-rotate-3'}`}
                     style={{ transitionDuration: `${FLY_MS}ms` }}
                     imgClassName='loading-develop'
                     priority

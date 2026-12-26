@@ -32,8 +32,8 @@
     }
 }
 
-.loading-polaroid.is-shaking {
-    animation: shake .5s ease-in-out;
+.loading-polaroid {
+    animation: shake .5s ease-in-out .5s;
 }
 
 @keyframes shake {
@@ -61,7 +61,7 @@
 @media (prefers-reduced-motion: reduce) {
     .loading-dots span,
     .loading-develop,
-    .loading-polaroid.is-shaking {
+    .loading-polaroid {
         animation: none;
     }
 }

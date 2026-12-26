@@ -43,7 +43,7 @@ export default async function RootLayout({ children }: Readonly<{children: React
 			<head>
 				<script
 					dangerouslySetInnerHTML={{
-						__html: `(function () { try { if (!localStorage.getItem('theme-v2')) { localStorage.removeItem('theme'); localStorage.setItem('theme-v2', '1'); } var theme = localStorage.getItem('theme') || 'dark'; document.documentElement.classList.toggle('dark', theme === 'dark'); } catch (e) { document.documentElement.classList.add('dark'); } })();`,
+						__html: `(function () { try { if (!localStorage.getItem('theme-v2')) { localStorage.removeItem('theme'); localStorage.setItem('theme-v2', '1'); } var theme = localStorage.getItem('theme') || 'dark'; document.documentElement.classList.toggle('dark', theme === 'dark'); } catch (error) { document.documentElement.classList.add('dark'); } })();`,
 					}}
 				/>
 				<script

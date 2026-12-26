@@ -129,8 +129,8 @@ type WorkerMsg =
           selectedFeatureIdx: number;
       };
 
-addEventListener('message', (e: MessageEvent<WorkerMsg>) => {
-    const msg = e.data;
+addEventListener('message', (event: MessageEvent<WorkerMsg>) => {
+    const msg = event.data;
 
     if (msg.type === 'init') {
         mainCanvas = msg.canvas;

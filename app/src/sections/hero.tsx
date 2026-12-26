@@ -27,7 +27,7 @@ export default function Hero() {
     // after that so it just stays cached for the rest of the session
     const { url: pdfUrl, status: pdfStatus } = useLatexPreview(pdfRequested ? (cvData.data ?? '') : '');
 
-    const currentJob = experiences.find(e => e.show && !e.end_date);
+    const currentJob = experiences.find(experience => experience.show && !experience.end_date);
 
     useEffect(() => {
         const faders = document.querySelectorAll('.fade-in');
@@ -42,10 +42,10 @@ export default function Hero() {
             threshold: 0,
             rootMargin: '0px 0px -15% 0px',
         });
-        faders.forEach(f => observer.observe(f));
+        faders.forEach(fader => observer.observe(fader));
 
         return () => {
-            faders.forEach(f => observer.unobserve(f));
+            faders.forEach(fader => observer.unobserve(fader));
         }
     }, []);
 
@@ -62,12 +62,12 @@ export default function Hero() {
     }
 
     function downloadPdf(url: string) {
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'Karlo_Zrilic_CV.pdf';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'Karlo_Zrilic_CV.pdf';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
     }
 
     useEffect(() => {

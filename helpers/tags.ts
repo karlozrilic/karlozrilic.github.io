@@ -20,5 +20,5 @@ export function tagName(id: string, tags: Tag[]) {
 // every tag there is, also the ones that are only on a project
 export function listTags(tags: Tag[], projects: { tags: string[] }[]): Tag[] {
     const ids = new Set([...tags.map(tag => tag.id), ...projects.flatMap(project => project.tags)]);
-    return [...ids].map(id => ({ id, name: tagName(id, tags) })).sort((a, b) => a.name.localeCompare(b.name));
+    return [...ids].map(id => ({ id, name: tagName(id, tags) })).sort((first, second) => first.name.localeCompare(second.name));
 }

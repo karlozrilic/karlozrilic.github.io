@@ -76,7 +76,7 @@ export default function TechnologiesEdit({ adminOnly }: { adminOnly?: boolean })
             adminOnly={adminOnly}
             noun='technology'
             label='Technologies'
-            items={[...technologies].sort((a, b) => a.row - b.row || a.order - b.order)}
+            items={[...technologies].sort((first, second) => first.row - second.row || first.order - second.order)}
             load={load}
             createDraft={(id): Technologies => ({
                 id,

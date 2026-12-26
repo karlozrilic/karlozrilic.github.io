@@ -111,10 +111,10 @@ export default function Experience() {
             threshold: 0,
             rootMargin: '0px 0px -15% 0px',
         });
-        faders.forEach(f => observer.observe(f));
+        faders.forEach(fader => observer.observe(fader));
 
         return () => {
-            faders.forEach(f => observer.unobserve(f));
+            faders.forEach(fader => observer.unobserve(fader));
         }
     }, []);
 
