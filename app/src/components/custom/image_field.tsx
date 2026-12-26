@@ -1,5 +1,5 @@
 'use client'
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { Controller, type FieldValues } from 'react-hook-form';
 import { ChevronsUpDown, Trash, Upload } from 'lucide-react';
 import { toast } from 'sonner';
@@ -114,6 +114,12 @@ export default function ImageField<V extends FieldValues>({ control, name, id, l
             control={control}
             render={({ field, fieldState }) => {
                 const value: string = field.value;
+                // the current one is always there, also while the rest is loading
+                const shown = value && !images?.includes(value) ? [value, ...images ?? []] : images ?? [];
+                const groups = folder === 'camera' ? [
+                    { label: 'Photos', images: shown.filter(image => !isVideoUrl(image)) },
+                    { label: 'Videos', images: shown.filter(isVideoUrl) },
+                ] : [{ label: 'Images', images: shown }];
                 return (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -141,43 +147,52 @@ export default function ImageField<V extends FieldValues>({ control, name, id, l
                                 </Button>
                             </PopoverTrigger>
                             <PopoverContent className='w-80 p-2' align='start'>
-                                <div className='grid max-h-72 grid-cols-3 gap-1 overflow-y-auto'>
-                                    {/* the current one is always there, also while the rest is loading */}
-                                    {(value && !images?.includes(value) ? [value, ...images ?? []] : images ?? []).map(image =>
-                                        <div key={image} className={cn('relative min-w-0', image === deleting && 'opacity-50')}>
-                                            <button
-                                                type='button'
-                                                aria-pressed={image === value}
-                                                disabled={image === deleting}
-                                                onClick={() => {
-                                                    field.onChange(image);
-                                                    setOpen(false);
-                                                }}
-                                                className={cn(
-                                                    'flex w-full flex-col gap-1 rounded-md border border-transparent p-1.5 text-xs transition-colors hover:bg-muted',
-                                                    image === value && 'border-brand'
-                                                )}
-                                            >
-                                                <Thumbnail folder={folder} src={image} className='h-12 w-full' />
-                                                <span className='w-full truncate'>{fileName(image)}</span>
-                                            </button>
-                                            {images?.includes(image) &&
-                                                <Button
-                                                    type='button'
-                                                    variant='secondary'
-                                                    size='icon-xs'
-                                                    className='absolute top-1 right-1'
-                                                    aria-label={`Delete ${fileName(image)}`}
-                                                    disabled={deleting !== null}
-                                                    onClick={(event) => {
-                                                        trashRef.current = event.currentTarget;
-                                                        setToDelete(image);
-                                                    }}
-                                                >
-                                                    {image === deleting ? <Spinner /> : <Trash className='text-destructive' />}
-                                                </Button>
+                                <div className='flex max-h-72 scroll-py-7 flex-col gap-1 overflow-y-auto'>
+                                    {groups.map(group => group.images.length > 0 &&
+                                        <Fragment key={group.label}>
+                                            {/* stays at the edge, so you can see there are videos below the photos */}
+                                            {folder === 'camera' &&
+                                                <p className='sticky inset-y-0 z-10 bg-popover px-1.5 py-1 text-xs font-medium text-muted-foreground'>{group.label}</p>
                                             }
-                                        </div>
+                                            <div className='grid grid-cols-3 gap-1'>
+                                                {group.images.map(image =>
+                                                <div key={image} className={cn('relative min-w-0', image === deleting && 'opacity-50')}>
+                                                    <button
+                                                        type='button'
+                                                        aria-pressed={image === value}
+                                                        disabled={image === deleting}
+                                                        onClick={() => {
+                                                            field.onChange(image);
+                                                            setOpen(false);
+                                                        }}
+                                                        className={cn(
+                                                            'flex w-full flex-col gap-1 rounded-md border border-transparent p-1.5 text-xs transition-colors hover:bg-muted',
+                                                            image === value && 'border-brand'
+                                                        )}
+                                                    >
+                                                        <Thumbnail folder={folder} src={image} className='h-12 w-full' />
+                                                        <span className='w-full truncate'>{fileName(image)}</span>
+                                                    </button>
+                                                    {images?.includes(image) &&
+                                                        <Button
+                                                            type='button'
+                                                            variant='secondary'
+                                                            size='icon-xs'
+                                                            className='absolute top-1 right-1'
+                                                            aria-label={`Delete ${fileName(image)}`}
+                                                            disabled={deleting !== null}
+                                                            onClick={(event) => {
+                                                                trashRef.current = event.currentTarget;
+                                                                setToDelete(image);
+                                                            }}
+                                                        >
+                                                            {image === deleting ? <Spinner /> : <Trash className='text-destructive' />}
+                                                        </Button>
+                                                    }
+                                                </div>
+                                                )}
+                                            </div>
+                                        </Fragment>
                                     )}
                                 </div>
                                 {failed ?
