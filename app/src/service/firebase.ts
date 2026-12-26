@@ -2,6 +2,8 @@ import { db } from '@/lib/firebase';
 import { PartialBlock } from '@blocknote/core';
 import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, orderBy, query, serverTimestamp, setDoc, Timestamp, writeBatch } from 'firebase/firestore';
 import { Experience } from '@/app/src/types/experience/experience';
+import { fileName } from '@/helpers/images';
+import { capitalizeFirstLetter } from '@/helpers/string';
 import type { Tag } from '@/helpers/tags';
 
 export type UpdateFunctionType = {
@@ -101,6 +103,19 @@ export const deleteTag = async (id: string, projects: { id: string, tags: string
     projects.forEach(project => batch.update(doc(db, 'projects', project.id), { tags: project.tags.map(tagRef) }));
     batch.delete(tagRef(id));
     await batch.commit();
+};
+
+// everything that has an image from the bucket, also the hidden ones
+export const getImageUsers = async (): Promise<{ image: string, title: string }[]> => {
+    const users = await Promise.all(['projects', 'technologies', 'camera'].map(async section => {
+        const snapshot = await getDocs(collection(db, section));
+        return snapshot.docs.map(doc => {
+            const { image, src, title, name } = doc.data();
+            const link = image ?? src ?? '';
+            return { image: link, title: `${title || name || fileName(link)} (${capitalizeFirstLetter(section)})` };
+        });
+    }));
+    return users.flat();
 };
 
 export const getHistory = async <T extends { id: string, archived_at: string }>(firebaseCollection: string, id: string) => {

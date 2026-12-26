@@ -1,4 +1,4 @@
-import { isVideoUrl } from '@/helpers/images';
+import { fileName, isVideoUrl } from '@/helpers/images';
 
 // images are in the Cloudflare bucket, see api/upload in portfolio-proxy
 const UPLOAD_URL = 'https://portfolio-proxy-mocha.vercel.app/api/upload';
@@ -19,6 +19,10 @@ async function callProxy(query: string, init?: RequestInit) {
 
 export async function listImages(folder: ImageFolder): Promise<string[]> {
     return (await callProxy(`?folder=${folder}`)).images;
+}
+
+export async function deleteImage(image: string, folder: ImageFolder) {
+    await callProxy(`?folder=${folder}&name=${encodeURIComponent(fileName(image))}`, { method: 'DELETE' });
 }
 
 // photos from a camera are around 10 MB. This also removes the location that phones save in them
